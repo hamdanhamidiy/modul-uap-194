@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+!.env.example
+.DS_Store
+.ipynb_checkpoints/
+.streamlit/secrets.toml
+# EuroSAT raw dataset is 27,000 images; do not commit.
+data/
+*.zip
+# Aplikasi online membaca potongan bobot di models/chunks/.
+# Model utuh tersedia di ZIP lokal; jangan push keduanya bersamaan.
+models/*.pt

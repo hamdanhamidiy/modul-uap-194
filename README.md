@@ -1,1 +1,100 @@
-# modul-uap-194
+# EuroSAT Studio — UAP Machine Learning 2026
+
+**Perbandingan ResNet-18 dan MobileNetV2 pada klasifikasi tutupan lahan citra satelit EuroSAT RGB.** Repository ini menyatukan kode eksperimen reproducible, hasil evaluasi aktual, dua checkpoint terlatih, dan web klasifikasi Streamlit.
+
+**Status:** training dan evaluasi kedua model selesai; inferensi kedua checkpoint pada citra contoh berhasil. Deploy web publik belum dilakukan. Sebelum penyerahan UAP, isi URL live demo dan uji deployment.
+
+## Hasil eksperimen
+
+Dataset EuroSAT RGB: **27.000 citra, 10 kelas**. Split stratified seed 42: **18.900 train**, **4.050 validation**, **4.050 test**. Test set yang sama digunakan untuk kedua model.
+
+| Model | Accuracy (test) | Macro-F1 (test) | Macro-Precision | Macro-Recall |
+|---|---:|---:|---:|---:|
+| ResNet-18 | **96,25%** | **96,11%** | 96,29% | 95,98% |
+| MobileNetV2 | 95,88% | 95,74% | 95,83% | 95,69% |
+
+ResNet-18 unggul sekitar 0,37 poin persentase pada accuracy dan 0,36 poin pada Macro-F1; belum ada uji signifikansi maupun evaluasi lintas seed. Hasil ini khusus untuk eksperimen tersebut, bukan klaim superioritas pada dataset lain. Sumber metrik: `results/model_comparison.csv` dan `results/run_metadata.json`.
+
+## Web AI
+
+- Unggah citra JPG/PNG atau gunakan 3 contoh citra EuroSAT.
+- Prediksi **ResNet-18** dan **MobileNetV2** pada satu gambar, dengan probabilitas masing-masing.
+- Status kesepakatan kedua model dan rincian 3 probabilitas teratas.
+- Evaluasi model, grafik training, confusion matrix, metrik lengkap.
+- Unduh hasil prediksi JSON dan metrik CSV.
+- UI responsif, desain ringan tanpa elemen visual yang tidak mendukung fungsi.
+
+> Probabilitas softmax adalah output model, bukan akurasi atau ukuran ketidakpastian yang sudah terkalibrasi.
+
+## Struktur repository
+
+```text
+.
+├── app.py                        # Web Streamlit, dua tab yang ringkas
+├── inference.py                  # Load checkpoint, preprocessing, inferensi
+├── smoke_test.py                 # Uji inferensi sederhana
+├── notebooks/
+│   └── EuroSAT_ResNet18_MobileNetV2_Training.ipynb
+├── models/
+│   └── chunks/                  # Checkpoint asli dipecah jadi bagian berurutan
+│       ├── ResNet18_best.pt.part00 ... part18
+│       └── MobileNetV2_best.pt.part00 ... part03
+├── results/
+│   ├── model_comparison.csv
+│   ├── run_metadata.json
+│   ├── split_manifest_seed42.csv
+│   ├── ResNet18_history.csv
+│   ├── MobileNetV2_history.csv
+│   ├── ResNet18_classification_report.csv
+│   ├── MobileNetV2_classification_report.csv
+│   ├── ResNet18_test_predictions.csv
+│   ├── MobileNetV2_test_predictions.csv
+│   ├── ResNet18_training_curves.png
+│   ├── MobileNetV2_training_curves.png
+│   ├── ResNet18_confusion_matrix.png
+│   └── MobileNetV2_confusion_matrix.png
+├── assets/                       # 3 contoh citra EuroSAT
+├── .streamlit/config.toml
+├── requirements.txt
+└── README.md
+```
+
+**Dataset 27.000 gambar tidak disimpan di GitHub** agar repository ringan; notebook mengunduh langsung dari `torchvision.datasets.EuroSAT` ketika direproduksi. `split_manifest_seed42.csv` menyimpan path relatif dan SHA-256 setiap gambar. Checkpoint asli tetap beridentitas SHA-256 sama. Pada GitHub, bobot disimpan sebagai **potongan biner berurutan** di `models/chunks/` untuk menghindari kegagalan upload file besar; `inference.py` menggabungkannya di memori dan memverifikasi SHA-256 sebelum memuat model. ZIP lokal juga menyertakan dua berkas `.pt` utuh.
+
+## Jalankan lokal
+
+Gunakan Python 3.11 atau 3.12 dan jalankan di root repository:
+
+```bash
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python smoke_test.py
+streamlit run app.py
+```
+
+## Reproduksi training
+
+Buka `notebooks/EuroSAT_ResNet18_MobileNetV2_Training.ipynb` pada Google Colab (GPU T4). Set `SAVE_TO_DRIVE=True`, jalankan semua sel dan tunggu dataset + bobot pretrained selesai diunduh. Notebook disimpan tanpa output tertanam agar ringan; hasil asli eksperimen yang sudah dijalankan tetap disediakan dalam `results/` dan `models/`.
+
+Protokol: 70/15/15 stratified (seed 42), 160×160, batch 64, ImageNet1K pretrained, AdamW, head training 3 epoch + fine-tuning 5 epoch, augmentasi acak hanya untuk training, best checkpoint berdasarkan Macro-F1 validation. Kedua model diuji pada held-out test identik.
+
+**Audit dan keterbatasan:** tidak ditemukan duplikat byte identik dalam dataset (SHA-256), tetapi tidak ada audit kemiripan geografis/spasial antara train dan test. Hanya 1 seed; data dari domain lain bisa menurunkan akurasi.
+
+## Deployment Streamlit Community Cloud
+
+1. Pastikan `models/chunks/*.partNN` tersedia lengkap; web merekonstruksi checkpoint secara otomatis. Saat menjalankan dari ZIP lokal, berkas `models/*.pt` utuh dapat dipakai tanpa chunk.
+2. Buka https://share.streamlit.io/, pilih repository, branch `main`, file utama `app.py`, dan Python 3.11/3.12.
+3. Jalankan deployment, kemudian uji 3 contoh gambar dan fitur upload pada kedua model.
+4. Salin URL web ke kolom pengumpulan UAP dan bagian *Live demo* README ini.
+
+**GitHub:** https://github.com/hamdanhamidiy/modul-uap-194
+
+**Live demo:** _Belum tersedia; tambahkan setelah deploy dan pengujian berhasil._
+
+## Dataset dan atribusi
+
+EuroSAT RGB, 27.000 citra. Referensi dataset: [Helber et al. — EuroSAT](https://github.com/phelber/EuroSAT). Implementasi mengambil data melalui [Torchvision EuroSAT](https://docs.pytorch.org/vision/main/generated/torchvision.datasets.EuroSAT.html). Bobot awal ImageNet dari Torchvision; model dilatih ulang pada EuroSAT.
+
+Proyek ini disusun untuk UAP Machine Learning Informatika UMM 2026. Jangan menyatakan web sudah online sebelum link deployment aktual tersedia.

@@ -1,0 +1,63 @@
+{
+  "title": "UAP EuroSAT ResNet18 vs MobileNetV2",
+  "seed": 42,
+  "dataset": "EuroSAT RGB",
+  "dataset_count": 27000,
+  "class_names": [
+    "AnnualCrop",
+    "Forest",
+    "HerbaceousVegetation",
+    "Highway",
+    "Industrial",
+    "Pasture",
+    "PermanentCrop",
+    "Residential",
+    "River",
+    "SeaLake"
+  ],
+  "split_counts": {
+    "train": 18900,
+    "val": 4050,
+    "test": 4050
+  },
+  "manifest_sha256": "0b017dd024bbebe8aafb737853cd60a95ce6c5bc954da8ca5752a64a4d9fd141",
+  "image_size": 160,
+  "batch_size": 64,
+  "epochs_head": 3,
+  "epochs_fine": 5,
+  "head_lr": 0.001,
+  "fine_lr": 0.0001,
+  "optimizer": "AdamW",
+  "weight_decay": 0.0001,
+  "pretraining": "ImageNet1K V1",
+  "augmentation": "train only, online flips/rotation/color jitter",
+  "selection": "best validation Macro-F1",
+  "evaluation": "same held-out clean test set for both models",
+  "versions": {
+    "python": "3.13.18",
+    "torch": "2.14.1+cu130",
+    "torchvision": "0.29.1+cu130",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "cuda_available": true,
+    "device": "cuda"
+  },
+  "results": [
+    {
+      "model": "ResNet18",
+      "test_accuracy": 0.9624691358024692,
+      "test_macro_precision": 0.9628731703819728,
+      "test_macro_recall": 0.9597777777777777,
+      "test_macro_f1": 0.9610789319841444,
+      "best_validation_macro_f1": 0.9560752816005893
+    },
+    {
+      "model": "MobileNetV2",
+      "test_accuracy": 0.9587654320987654,
+      "test_macro_precision": 0.9582938942809006,
+      "test_macro_recall": 0.956911111111111,
+      "test_macro_f1": 0.9574417948596914,
+      "best_validation_macro_f1": 0.9501036228132564
+    }
+  ]
+}
