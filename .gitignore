@@ -9,6 +9,7 @@ web/.env.local
 web/node_modules/
 web/.next/
 web/out/
+*.tsbuildinfo
 .DS_Store
 .ipynb_checkpoints/
 .streamlit/secrets.toml
