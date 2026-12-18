@@ -30,9 +30,20 @@ ResNet-18 unggul sekitar 0,37 poin persentase pada accuracy dan 0,36 poin pada M
 
 ```text
 .
-├── app.py                        # Web Streamlit, dua tab yang ringkas
+├── api/                          # Backend FastAPI (inferensi PyTorch CPU & metrik)
+│   ├── main.py
+│   ├── requirements.txt
+│   └── tests/test_api.py
+├── web/                          # Frontend EuroSAT Studio (Next.js, Tailwind, GSAP)
+│   ├── app/
+│   ├── components/
+│   ├── lib/
+│   ├── package.json
+│   └── package-lock.json
+├── app.py                        # Web Streamlit (cadangan, tetap dipertahankan)
 ├── inference.py                  # Load checkpoint, preprocessing, inferensi
 ├── smoke_test.py                 # Uji inferensi sederhana
+├── .env.example                  # Contoh konfigurasi CORS & URL API
 ├── notebooks/
 │   └── EuroSAT_ResNet18_MobileNetV2_Training.ipynb
 ├── models/
@@ -61,7 +72,74 @@ ResNet-18 unggul sekitar 0,37 poin persentase pada accuracy dan 0,36 poin pada M
 
 **Dataset 27.000 gambar tidak disimpan di GitHub** agar repository ringan; notebook mengunduh langsung dari `torchvision.datasets.EuroSAT` ketika direproduksi. `split_manifest_seed42.csv` menyimpan path relatif dan SHA-256 setiap gambar. Checkpoint asli tetap beridentitas SHA-256 sama. Pada GitHub, bobot disimpan sebagai **potongan biner berurutan** di `models/chunks/` untuk menghindari kegagalan upload file besar; `inference.py` menggabungkannya di memori dan memverifikasi SHA-256 sebelum memuat model. ZIP lokal juga menyertakan dua berkas `.pt` utuh.
 
-## Jalankan lokal
+## Jalankan EuroSAT Studio (Next.js + FastAPI)
+
+Prasyarat: **Python 3.11 atau 3.12** dan **Node.js 20+** (dengan `npm` dan lockfile `web/package-lock.json`). Salin `.env.example` bila ingin menyesuaikan origin CORS atau port API.
+
+### Windows PowerShell
+
+Buka dua terminal di root repository:
+
+```powershell
+# Terminal 1 — Backend FastAPI (harus dijalankan dari root agar inference.py dapat diimpor)
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r api\requirements.txt
+$env:ALLOWED_ORIGINS="http://localhost:3000,http://127.0.0.1:3000"
+uvicorn api.main:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+```powershell
+# Terminal 2 — Frontend Next.js
+cd web
+npm ci
+$env:NEXT_PUBLIC_API_BASE_URL="http://127.0.0.1:8000"
+npm run build
+npm run start
+```
+
+### Linux / macOS
+
+```bash
+# Terminal 1 — Backend FastAPI (jalankan dari root repository)
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r api/requirements.txt
+ALLOWED_ORIGINS="http://localhost:3000,http://127.0.0.1:3000" \
+  uvicorn api.main:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+```bash
+# Terminal 2 — Frontend Next.js
+cd web
+npm ci
+NEXT_PUBLIC_API_BASE_URL="http://127.0.0.1:8000" npm run build
+NEXT_PUBLIC_API_BASE_URL="http://127.0.0.1:8000" npm run start
+```
+
+Buka `http://localhost:3000` di browser.
+
+### Perintah pengujian
+
+```powershell
+# Backend: smoke test bawaan + integrasi API & paritas inferensi
+.\.venv\Scripts\python.exe smoke_test.py
+.\.venv\Scripts\pytest.exe -v api\tests\test_api.py
+
+# Frontend: typecheck, lint, dan production build
+cd web
+npm run typecheck
+npm run lint
+npm run build
+```
+
+### Penanganan checkpoint yang hilang atau rusak
+
+- Backend memuat `ResNet18` dan `MobileNetV2` sekali saat startup (`lifespan`) melalui `inference.load_model`, dan memverifikasi SHA-256 terhadap `EXPECTED_SHA256` baik untuk berkas penuh `models/<name>_best.pt` maupun potongan `models/chunks/<name>_best.pt.part*` di memori tanpa menulis bobot gabungan ke disk.
+- Bila salah satu atau kedua checkpoint hilang atau gagal verifikasi SHA-256, backend **tidak** mengisi prediksi buatan: `GET /api/health` dan `POST /api/predict` mengembalikan HTTP `503`, sedangkan `GET /api/metrics` dan `GET /api/metrics.csv` tetap tersedia untuk meninjau hasil evaluasi eksperimen.
+- Untuk memulihkan checkpoint, pastikan seluruh potongan `models/chunks/ResNet18_best.pt.part00..part18` dan `MobileNetV2_best.pt.part00..part03` utuh dari repository (atau berkas `.pt` asli dari arsip eksperimen lokal).
+
+## Jalankan versi Streamlit (cadangan)
 
 Gunakan Python 3.11 atau 3.12 dan jalankan di root repository:
 
@@ -82,7 +160,25 @@ Protokol: 70/15/15 stratified (seed 42), 160×160, batch 64, ImageNet1K pretrain
 
 **Audit dan keterbatasan:** tidak ditemukan duplikat byte identik dalam dataset (SHA-256), tetapi tidak ada audit kemiripan geografis/spasial antara train dan test. Hanya 1 seed; data dari domain lain bisa menurunkan akurasi.
 
-## Deployment Streamlit Community Cloud
+## Deployment EuroSAT Studio (Vercel + Hugging Face Spaces / Render)
+
+Frontend Next.js (`web/`) cocok di-deploy ke **Vercel**, sedangkan backend FastAPI + PyTorch CPU (`api/` + `Dockerfile`) di-deploy ke layanan container persisten seperti **Hugging Face Spaces (Docker SDK, gratis 16 GB RAM)** atau **Render**:
+
+1. **Deploy Backend FastAPI (`Dockerfile` di root):**
+   - Buat Space baru di https://huggingface.co/new-space → pilih **Docker (Blank)** → hubungkan atau push repository ini (root berisi `Dockerfile`, `inference.py`, `api/`, `assets/`, `results/`, `models/chunks/`).
+   - Atau di **Render** (`New Web Service` → pilih `Docker` → root repository).
+   - Tambahkan environment variable backend:
+     - `ALLOWED_ORIGINS=https://<nama-proyek-anda>.vercel.app`
+     - (Opsional untuk preview URL Vercel) `ALLOWED_ORIGIN_REGEX=https://.*\.vercel\.app`
+   - Verifikasi kesiapan kedua model lewat `GET https://<url-backend>/api/health` (`ready: true`).
+2. **Deploy Frontend Next.js (`web/`) di Vercel:**
+   - Buka https://vercel.com/new, impor repository `hamdanhamidiy/modul-uap-194`.
+   - Atur **Root Directory** ke `web` (Framework Preset: `Next.js`).
+   - Tambahkan environment variable:
+     - `NEXT_PUBLIC_API_BASE_URL=https://<url-backend>`
+   - Klik **Deploy**, lalu uji 3 sampel EuroSAT, unggah citra, dan tab evaluasi pada URL live.
+
+## Deployment Streamlit Community Cloud (cadangan)
 
 1. Pastikan `models/chunks/*.partNN` tersedia lengkap; web merekonstruksi checkpoint secara otomatis. Saat menjalankan dari ZIP lokal, berkas `models/*.pt` utuh dapat dipakai tanpa chunk.
 2. Buka https://share.streamlit.io/, pilih repository, branch `main`, file utama `app.py`, dan Python 3.11/3.12.

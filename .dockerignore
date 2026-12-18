@@ -1,0 +1,15 @@
+.git/
+.venv/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+web/
+notebooks/
+data/
+models/*.pt
+app.py
+.streamlit/
+*.zip
