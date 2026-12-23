@@ -1,11 +1,22 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { SampleItem } from "@/lib/types";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { SatelliteGallery } from "./SatelliteGallery";
+
+import { ArrowLeft, ArrowRight } from "lucide-react";
+
+const features = [
+  {label:"Laut",x:88,y:43,detail:"Hamparan biru di sisi kanan pantai tampak lebih terang di dekat muara. Dalam EuroSAT, laut dan danau termasuk kelas SeaLake."},
+  {label:"Sungai",x:63,y:77,detail:"Ikuti alur gelap yang berkelok di antara ladang hingga melebar di muara."},
+  {label:"Permukiman",x:31,y:73,detail:"Atap-atap kecil membentuk kelompok rapat di sepanjang percabangan jalan."},
+  {label:"Pertanian",x:16,y:45,detail:"Petak hijau dan cokelat memiliki batas lurus. Jenis tanamannya sulit dipastikan dari satu gambar."},
+  {label:"Hutan",x:42,y:37,detail:"Tajuk pohon membentuk bidang hijau tua bertekstur rapat dengan tepi tidak beraturan."},
+  {label:"Jalan raya",x:61,y:42,detail:"Garis abu-abu yang lebar dan hampir seragam melintasi petak lahan menuju simpang."}
+];
 
 interface EarthTransitionProps {
   samples: SampleItem[];
@@ -31,6 +42,10 @@ export function EarthTransition({
   activeSampleId,
   onSelectSample,
 }: EarthTransitionProps) {
+  const [chosen,choose] = useState(0);
+  const [hover,preview] = useState<number|null>(null);
+  const index = hover ?? chosen;
+  const feature = features[index]!;
   const reducedMotion = useReducedMotion();
   const wrapperRef = useRef<HTMLElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -58,13 +73,10 @@ export function EarthTransition({
             },
           });
 
-          tl.fromTo(
-            frameRef.current,
-            { clipPath: "inset(9% 11% 9% 11% round 28px)" },
-            { clipPath: "inset(0% 0% 0% 0% round 20px)" },
-            0,
-          );
-          tl.fromTo(imageRef.current, { scale: 1.12 }, { scale: 1.0 }, 0);
+          tl.fromTo(frameRef.current.querySelectorAll(".dust i"),
+            {y:34,opacity:0}, {y:-24,opacity:.85,stagger:.012},0);
+          tl.fromTo(frameRef.current.querySelectorAll(".map-tag"),
+            {y:12}, {y:0,stagger:.06},0);
           if (reticleRef.current) {
             tl.fromTo(reticleRef.current, { opacity: 1, scale: 0.94 }, { opacity: 0.35, scale: 1 }, 0);
           }
@@ -102,7 +114,7 @@ export function EarthTransition({
         <div className="relative">
           <div
             ref={frameRef}
-            className="relative aspect-[16/10] w-full overflow-hidden rounded-[20px] bg-subtle sm:aspect-[16/9] lg:aspect-[21/10]"
+            className="relative aspect-video w-full overflow-hidden rounded-[20px] bg-subtle terrain"
           >
             <img
               ref={imageRef}
@@ -126,17 +138,73 @@ export function EarthTransition({
               <span className="absolute -bottom-px -right-px h-5 w-5 border-b-2 border-r-2 border-white/85" />
             </div>
 
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent px-5 pb-4 pt-12 md:px-8 md:pb-6">
-              <div className="flex flex-wrap items-end justify-between gap-2 text-white">
-                <p className="text-[14px] font-medium tracking-[-0.01em] text-white/95 sm:text-[15px]">
-                  Dari skala planet menuju detail tutupan lahan
-                </p>
-                <p className="font-mono text-[11px] text-white/75">
-                  Lanskap satelit ilustratif · Bukan sampel uji dataset
-                </p>
-              </div>
+            <div className="dust" aria-hidden="true">
+              {Array.from({length:36},(_,n)=><i key={n} style={{left:(4+n*37%92)+"%",top:(9+n*23%82)+"%",width:2+n%3}}/>)}
+            </div>
+            {features.map((f,i)=><button key={f.label} type="button"
+              className="map-pin" aria-label={"Jelajahi "+f.label} aria-pressed={chosen===i}
+              data-active={index===i} style={{left:f.x+"%",top:f.y+"%"}}
+              onPointerEnter={e=>{if(e.pointerType==="mouse")preview(i)}}
+              onPointerLeave={()=>preview(null)} onFocus={()=>preview(i)} onBlur={()=>preview(null)}
+              onClick={()=>{choose(i);preview(null)}}>
+              <span className="map-dot"/><span className="map-tag">{f.label}</span>
+            </button>)}
+          </div>
+          <div className="map-readout">
+            <div aria-live="polite" aria-atomic="true" className="map-detail">
+              <h3 key={feature.label}>{feature.label}</h3>
+              <p key={feature.x}>{feature.detail}</p>
+            </div>
+            <div className="map-actions">
+              <span>{index+1} / {features.length}</span>
+              {[ -1,1 ].map(d=><button type="button" key={d} aria-label={d<0?"Area sebelumnya":"Area berikutnya"}
+                onClick={()=>{preview(null);choose((chosen+d+features.length)%features.length)}}>
+                {d<0?<ArrowLeft size={19}/>:<ArrowRight size={19}/>}
+              </button>)}
             </div>
           </div>
+          <p className="mt-3 text-[13px] text-[#51645d]">Pilih titik untuk menjelajahi lanskap ilustratif. Penanda dibuat secara manual, bukan hasil prediksi model.</p>
+          <style>{`
+          .terrain{isolation:isolate}
+          .terrain:focus-within .atlas-curtain{display:none}
+          .terrain .atlas-curtain{pointer-events:none}
+          .map-pin{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:white}
+          .map-dot{width:15px;height:15px;border-radius:50%;background:white;border:3px solid #17332e;box-shadow:0 0 0 6px #ffffff52,0 2px 10px #0006;transition:transform .3s,background .3s}
+          .map-tag{position:absolute;bottom:calc(100% + 6px);font-size:clamp(13px,1.2vw,18px);letter-spacing:-.035em;font-weight:550;white-space:nowrap;padding:7px 15px;background:#0b201eee;border-radius:30px;transition:color .22s,background .22s,scale .35s var(--glide)}
+          .map-tag:after{content:"";position:absolute;height:18px;width:1px;background:white;top:100%;left:50%}
+          .map-pin[data-active=true] .map-tag{background:#fcf9ea;color:#112e28;scale:1.09}
+          .map-pin[data-active=true] .map-dot{background:#ff783e;transform:scale(1.35);border-color:white}
+          .map-pin:focus-visible,.map-actions button:focus-visible{outline:3px solid #ff783e;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+          .dust{position:absolute;inset:0;pointer-events:none}
+          .dust i{position:absolute;background:white;aspect-ratio:1;border-radius:50%;box-shadow:0 0 5px #fff}
+          .map-readout,.map-detail,.map-actions{display:flex;align-items:center;gap:24px}
+          .map-readout{justify-content:space-between;padding:26px 0;border-bottom:1px solid #153e3c33}
+          .map-detail{flex:1;color:#143e38}
+          .map-detail h3{font:italic clamp(34px,4vw,70px)/1.12 Georgia,serif;letter-spacing:-.055em;min-width:5.3em}
+          .map-detail p{max-width:52ch;font-size:16px;line-height:1.5;color:#344b45}
+          .map-actions{gap:8px;font:13px var(--font-geist-mono),monospace;color:#153e3c}
+          .map-actions span{margin-right:10px}
+          .map-actions button{border-radius:50%;width:48px;height:48px;border:1px solid #153e3c55;display:grid;place-items:center;transition:background .22s,color .22s;overflow:hidden}
+          .map-actions button:hover{background:#153e3c;color:white}
+          @keyframes fieldIn{from{opacity:.35;transform:translateY(9px) rotateX(-32deg)}}
+          @keyframes arrowSweep{45%{transform:translateX(var(--dx));opacity:0}46%{transform:translateX(calc(-1 * var(--dx)));opacity:0}}
+          @keyframes pingArea{from{scale:.75;opacity:.9}to{scale:1.9;opacity:0}}
+          @media(prefers-reduced-motion:no-preference){
+           .map-detail>*{animation:fieldIn .48s var(--glide)}
+           .map-actions button:hover svg{--dx:24px;animation:arrowSweep .4s ease-out}
+           .map-actions button:first-of-type:hover svg{--dx:-24px}
+           .map-pin[data-active=true]:before{content:"";position:absolute;width:24px;height:24px;border-radius:50%;border:1px solid white;animation:pingArea 1.25s 2}
+          }
+          @media(max-width:960px){.map-detail{display:block}.map-detail p{margin-top:12px}.map-readout{align-items:flex-start}.map-actions span{display:none}}
+          @media(max-width:700px){
+            .map-tag{display:none}.map-pin[data-active=true] .map-tag{display:block;font-size:12px;padding:4px 9px;bottom:100%;pointer-events:none}
+            .map-tag:after{height:12px}.dust{display:none}.map-dot{width:12px;height:12px}
+            .map-actions{position:absolute;right:0;top:18px}.map-readout{position:relative;padding:20px 0}
+            .map-actions button{width:44px;height:44px}.map-detail h3{font-size:clamp(24px,7vw,38px);line-height:44px}
+            .map-detail p{font-size:15px;min-height:6em}
+          }
+          @media(prefers-reduced-motion:reduce){.dust{display:none}.map-pin *,.map-actions button{transition:none}}
+          `}</style>
         </div>
 
         {/* SCENE 03 — LAND COVER & CURATED EUROSAT SAMPLE GALLERY */}
