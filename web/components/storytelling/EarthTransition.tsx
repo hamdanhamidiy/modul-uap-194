@@ -46,12 +46,81 @@ export function EarthTransition({
   const [hover,preview] = useState<number|null>(null);
   const index = hover ?? chosen;
   const feature = features[index]!;
+  const lens = useRef<HTMLCanvasElement>(null);
+  const focusPoint = useRef(feature);
+  useEffect(()=>{focusPoint.current=feature},[feature]);
   const reducedMotion = useReducedMotion();
   const wrapperRef = useRef<HTMLElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const reticleRef = useRef<HTMLDivElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(()=>{
+    const canvas=lens.current, frame=frameRef.current, photo=imageRef.current;
+    const g=canvas?.getContext("2d");
+    if(!canvas||!frame||!photo||!g||reducedMotion)return;
+    let raf=0, visible=false, last=0, phase=0, previousY=window.scrollY, drift=0;
+    let x=focusPoint.current.x/100,y=focusPoint.current.y/100;
+    let pointer:{x:number;y:number}|null=null;
+    const move=(e:PointerEvent)=>{
+      if(e.pointerType!=="mouse")return;
+      const rect=frame.getBoundingClientRect();
+      pointer=(e.target as Element).closest("button")?null:{x:(e.clientX-rect.left)/rect.width,y:(e.clientY-rect.top)/rect.height};
+    };
+    const leave=()=>{pointer=null};
+    const resize=()=>{
+      const d=Math.min(1.5,window.devicePixelRatio);
+      canvas.width=Math.round(frame.clientWidth*d);canvas.height=Math.round(frame.clientHeight*d);
+      g.setTransform(d,0,0,d,0,0);
+    };
+    const draw=(now:number)=>{
+      raf=requestAnimationFrame(draw);
+      if(now-last<24)return;
+      const dt=Math.min(50,now-last);last=now;phase+=dt*.001;
+      const w=frame.clientWidth,h=frame.clientHeight;
+      g.clearRect(0,0,w,h);
+      if(!photo.naturalWidth||w<600)return;
+      const r=Math.min(114,w*.092), k=1-Math.exp(-dt/98);
+      const tx=pointer?.x??focusPoint.current.x/100,ty=pointer?.y??focusPoint.current.y/100;
+      x+=(Math.min(1-r/w,Math.max(r/w,tx))-x)*k;
+      y+=(Math.min(1-r/h,Math.max(r/h,ty))-y)*k;
+      const cx=x*w,cy=y*h;
+      drift+=(Math.max(-1,Math.min(1,(window.scrollY-previousY)/26))-drift)*.23;
+      previousY=window.scrollY;
+      g.save();g.translate(cx,cy);
+      g.beginPath();
+      for(let i=0;i<8;i++){
+        const a=Math.PI*(i+.5)/4;
+        g.lineTo(r*Math.cos(a),r*Math.sin(a));
+      }
+      g.closePath();g.save();g.clip();
+      const z=1.65;
+      g.drawImage(photo,-cx*z,-cy*z,w*z,h*z);
+      g.restore();g.strokeStyle="rgba(255,255,244,.93)";g.lineWidth=1.6;g.stroke();
+      g.rotate(phase*.14+window.scrollY*.001);
+      for(let j=0;j<48;j++){
+        g.rotate(Math.PI/24);g.fillStyle=j%12===0?"#ff733b":"rgba(255,255,255,.8)";
+        g.fillRect(r+4,-.7,j%12===0?10:3,1.4);
+      }
+      g.restore();
+      for(let i=0;i<74;i++){
+        const px=w*((i*.61803+phase*.007)%1);
+        const py=h*((i*.3917+Math.sin(phase*.45+i)*.028-window.scrollY*(.00008+i%3*.00004))%1+1)%h;
+        const distance=Math.hypot(px-cx,py-cy);
+        if(distance<r)continue;
+        g.globalAlpha=.35+.32*Math.sin(i+phase*1.7);
+        g.fillStyle="#fffde7";g.fillRect(px,py,1.4+i%2,2+Math.abs(drift)*9);
+      }
+      g.globalAlpha=1;
+    };
+    const sync=()=>{cancelAnimationFrame(raf);if(visible&&!document.hidden&&frame.clientWidth>=600)raf=requestAnimationFrame(draw)};
+    const io=new IntersectionObserver(entries=>{visible=!!entries[0]?.isIntersecting;sync()});
+    const ro=new ResizeObserver(()=>{resize();sync()});ro.observe(frame);io.observe(frame);
+    frame.addEventListener("pointermove",move);frame.addEventListener("pointerleave",leave);
+    document.addEventListener("visibilitychange",sync);
+    return ()=>{cancelAnimationFrame(raf);ro.disconnect();io.disconnect();frame.removeEventListener("pointermove",move);frame.removeEventListener("pointerleave",leave);document.removeEventListener("visibilitychange",sync);g.clearRect(0,0,canvas.width,canvas.height)};
+  },[reducedMotion]);
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -73,8 +142,6 @@ export function EarthTransition({
             },
           });
 
-          tl.fromTo(frameRef.current.querySelectorAll(".dust i"),
-            {y:34,opacity:0}, {y:-24,opacity:.85,stagger:.012},0);
           tl.fromTo(frameRef.current.querySelectorAll(".map-tag"),
             {y:12}, {y:0,stagger:.06},0);
           if (reticleRef.current) {
@@ -112,6 +179,20 @@ export function EarthTransition({
       <div className="mx-auto max-w-editorial px-5 md:px-[5vw] lg:px-[6vw]">
         {/* SCENE 02 — SATELLITE VIEW (Illustrative high-resolution optical landscape) */}
         <div className="relative">
+          <div className="terrain-intro">
+            <h2 aria-label="Jelajahi lanskap" onPointerMove={e=>{
+              if(reducedMotion||e.pointerType!=="mouse")return;
+              const cursor=e.clientX;
+              e.currentTarget.querySelectorAll("b").forEach(el=>{
+                const rect=el.getBoundingClientRect();
+                const weight=Math.exp(-Math.pow((cursor-rect.left-rect.width/2)/85,2));
+                el.style.setProperty("--lift",String(weight));
+              });
+            }} onPointerLeave={e=>e.currentTarget.querySelectorAll("b").forEach(el=>el.style.removeProperty("--lift"))}>
+              {["Jelajahi","lanskap"].map(word=><span key={word} aria-hidden="true">{[...word].map((letter,i)=><b key={i}>{letter}</b>)}</span>)}
+            </h2>
+            <p>Pilih area untuk mengenali pola tutupan lahan.</p>
+          </div>
           <div
             ref={frameRef}
             className="relative aspect-video w-full overflow-hidden rounded-[20px] bg-subtle terrain"
@@ -138,9 +219,7 @@ export function EarthTransition({
               <span className="absolute -bottom-px -right-px h-5 w-5 border-b-2 border-r-2 border-white/85" />
             </div>
 
-            <div className="dust" aria-hidden="true">
-              {Array.from({length:36},(_,n)=><i key={n} style={{left:(4+n*37%92)+"%",top:(9+n*23%82)+"%",width:2+n%3}}/>)}
-            </div>
+            <canvas ref={lens} className="absolute inset-0 h-full w-full pointer-events-none" aria-hidden="true"/>
             {features.map((f,i)=><button key={f.label} type="button"
               className="map-pin" aria-label={"Jelajahi "+f.label} aria-pressed={chosen===i}
               data-active={index===i} style={{left:f.x+"%",top:f.y+"%"}}
@@ -165,7 +244,23 @@ export function EarthTransition({
           </div>
           <p className="mt-3 text-[13px] text-[#51645d]">Pilih titik untuk menjelajahi lanskap ilustratif. Penanda dibuat secara manual, bukan hasil prediksi model.</p>
           <style>{`
+          .terrain-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin:0 0 clamp(24px,4vw,64px)}
+          .terrain-intro h2{font-size:clamp(52px,7.6vw,124px);line-height:1.04;letter-spacing:-.078em;color:#101d1b;font-weight:540}
+          .terrain-intro h2 span{display:inline-block;white-space:nowrap}
+          .terrain-intro h2 span+span{margin-left:.2em}
+          .terrain-intro h2 b{display:inline-block;font-weight:inherit;--lift:0;transform:translateY(calc(-.13em * var(--lift)));text-shadow:0 calc(.025em * var(--lift)) #ef6739,0 calc(.055em * var(--lift)) #b6421d,0 calc(.085em * var(--lift)) #592b22,0 calc(.1em * var(--lift)) #14221e;transition:transform .22s var(--glide),text-shadow .22s var(--glide)}
+          .terrain-intro p{max-width:24ch;color:#3b544c;padding-bottom:.4em}
           .terrain{isolation:isolate}
+          .terrain .map-tag{font-family:var(--font-geist-mono),monospace;letter-spacing:.025em;text-transform:uppercase;font-size:clamp(11px,1vw,14px);border-radius:6px;border:1px solid #ffffff70}
+          .terrain .map-pin[data-active=true] .map-tag{background:#ffdfba;color:#171d1a}
+          @media(max-width:800px){.terrain-intro{display:block}.terrain-intro p{max-width:none;margin-top:12px}.terrain-intro h2{font-size:10vw}}
+          @media(prefers-reduced-motion:no-preference){
+            @supports(animation-timeline:view()){
+              .terrain-intro h2 span{animation:openLetters linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
+              .terrain-intro h2 span+span{animation-range:entry 10% entry 110%}
+            }
+          }
+          @keyframes openLetters{from{transform:perspective(700px) rotateX(-48deg) translateY(22px);opacity:.25}to{transform:none;opacity:1}}
           .terrain:focus-within .atlas-curtain{display:none}
           .terrain .atlas-curtain{pointer-events:none}
           .map-pin{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:white}
@@ -175,8 +270,6 @@ export function EarthTransition({
           .map-pin[data-active=true] .map-tag{background:#fcf9ea;color:#112e28;scale:1.09}
           .map-pin[data-active=true] .map-dot{background:#ff783e;transform:scale(1.35);border-color:white}
           .map-pin:focus-visible,.map-actions button:focus-visible{outline:3px solid #ff783e;outline-offset:3px;box-shadow:0 0 0 3px #fff}
-          .dust{position:absolute;inset:0;pointer-events:none}
-          .dust i{position:absolute;background:white;aspect-ratio:1;border-radius:50%;box-shadow:0 0 5px #fff}
           .map-readout,.map-detail,.map-actions{display:flex;align-items:center;gap:24px}
           .map-readout{justify-content:space-between;padding:26px 0;border-bottom:1px solid #153e3c33}
           .map-detail{flex:1;color:#143e38}
