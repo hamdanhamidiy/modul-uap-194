@@ -20,8 +20,6 @@ import {
   MetricSelector,
 } from "./MetricSelector";
 import { PerformanceChart } from "./PerformanceChart";
-import { TrainingCurves } from "./TrainingCurves";
-import { ConfusionMatrix } from "./ConfusionMatrix";
 
 interface EvaluationSectionProps {
   metrics: MetricsResponse | null;
@@ -330,11 +328,11 @@ export function EvaluationSection({ metrics, error }: EvaluationSectionProps) {
                 ) : null}
 
                 {activeTab === "matrix" ? (
-                  <ConfusionMatrix charts={confusionCharts} onZoom={openZoom} />
+                  <ConfusionMatrix names={metrics.class_names} charts={confusionCharts} onZoom={openZoom} />
                 ) : null}
 
                 {activeTab === "perkelas" ? (
-                  <div className="animate-soft-fade overflow-x-auto rounded-2xl border border-obsidian-border bg-obsidian-surface">
+                  <div className="score-sheet animate-soft-fade overflow-x-auto rounded-2xl border border-obsidian-border bg-obsidian-surface">
                     <table className="w-full min-w-[660px] border-collapse text-left text-[14px]">
                       <thead>
                         <tr className="border-b border-obsidian-border text-[12px] text-obsidian-muted">
@@ -374,7 +372,7 @@ export function EvaluationSection({ metrics, error }: EvaluationSectionProps) {
                                 {rn ? formatInteger(rn.support) : "—"}
                               </td>
                               <td className="px-4 py-3.5 text-right font-mono tabular-nums text-accent-dark">
-                                {rn ? formatMetricPercent(rn.f1_score) : "—"}
+                                {rn ? <>{formatMetricPercent(rn.f1_score)}<i className="f1-track"><i style={{width:rn.f1_score*100+"%",background:"#67e4c2"}}/></i></> : "—"}
                               </td>
                               <td className="px-4 py-3.5 text-right font-mono text-[12px] tabular-nums text-obsidian-muted">
                                 {rn
@@ -382,7 +380,7 @@ export function EvaluationSection({ metrics, error }: EvaluationSectionProps) {
                                   : "—"}
                               </td>
                               <td className="px-4 py-3.5 text-right font-mono tabular-nums text-white">
-                                {mn ? formatMetricPercent(mn.f1_score) : "—"}
+                                {mn ? <>{formatMetricPercent(mn.f1_score)}<i className="f1-track"><i style={{width:mn.f1_score*100+"%",background:"#ffc595"}}/></i></> : "—"}
                               </td>
                               <td className="px-6 py-3.5 text-right font-mono text-[12px] tabular-nums text-obsidian-muted">
                                 {mn
@@ -406,6 +404,7 @@ export function EvaluationSection({ metrics, error }: EvaluationSectionProps) {
         ) : null}
       </div>
 
+      <style>{chartTheme}</style>
       <ChartZoomDialog
         chart={zoomChart}
         triggerRef={zoomTriggerRef}
@@ -414,3 +413,105 @@ export function EvaluationSection({ metrics, error }: EvaluationSectionProps) {
     </section>
   );
 }
+
+type PlotProps={charts:ChartAsset[],onZoom:(chart:ChartAsset,trigger:HTMLButtonElement)=>void};
+const models=["ResNet18","MobileNetV2"] as const;
+type Model=typeof models[number];
+const display=(m:Model)=>m==="ResNet18"?"ResNet-18":m;
+function Original({charts,onZoom,model}:PlotProps & {model:Model}){
+ const asset=charts.find(c=>c.model===model);
+ return asset?<button className="source-plot" onClick={e=>onZoom(asset,e.currentTarget)}>Grafik asli ↗</button>:null;
+}
+function TrainingCurves({history,...props}:PlotProps & {history:MetricsResponse["history"]}){
+ const [model,set]=useState<Model>("ResNet18");
+ const rows=history[model]??[];
+ const [pos,select]=useState(7);
+ const at=Math.min(pos,rows.length-1);
+ const row=rows[at];
+ if(!row)return <p>Riwayat pelatihan belum tersedia.</p>;
+ const caption=(i:number)=>(rows[i]?.stage==="head"?"H":"F")+rows[i]?.epoch;
+ return <div className="lab">
+ <div className="lab-tools"><div>{models.map(m=><button key={m} aria-pressed={m===model} onClick={()=>set(m)}>{display(m)}</button>)}</div><Original {...props} model={model}/></div>
+ <div className="plots" key={model}>{(["loss","accuracy","macro_f1"] as const).map((metric,i)=>{
+ const loss=i===0;
+ const format=(x:number)=>loss?x.toFixed(4).replace(".",","):formatMetricPercent(x);
+ const x=(j:number)=>34+j*288/Math.max(1,rows.length-1);
+ const y=(v:number)=>172-150*(loss?v:(v-.7)/.3);
+ return <article key={metric}>
+ <h3>{["Loss","Akurasi","Macro-F1"][i]}</h3>
+ <div className="values">{(["train","val"] as const).map(k=><span key={k}>{k==="train"?"Latih":"Validasi"}<strong>{format(row[`${k}_${metric}`])}</strong></span>)}</div>
+ <svg viewBox="0 0 350 205" role="img" aria-label={"Kurva "+metric+" "+display(model)} onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();select(Math.max(0,Math.min(rows.length-1,Math.round(((e.clientX-r.left)/r.width*350-34)/288*(rows.length-1)))) )}}>
+ {(loss?[0,.25,.5,.75,1]:[.7,.8,.9,1]).map(t=><g key={t}><path d={"M34 "+y(t)+"H322"} stroke="#ffffff20" strokeDasharray="3 4"/><text x="0" y={y(t)+4}>{loss?String(t).replace(".",","):Math.round(t*100)+"%"}</text></g>)}
+ <path d={"M"+x(at)+" 15V177"} stroke="#bdded899"/>
+ {rows.map((_,j)=><text key={j} x={x(j)} y="196" textAnchor="middle">{caption(j)}</text>)}
+ {(["train","val"] as const).map((k,n)=>{const color=n?"#67e4c2":"#ffc595";const key=`${k}_${metric}` as const;
+ return <g key={k}><polyline className="trace" pathLength="1" points={rows.map((v,j)=>x(j)+","+y(v[key])).join(" ")} fill="none" stroke={color} strokeWidth="2.6" strokeLinejoin="round"/>
+ <circle cx={x(at)} cy={y(row[key])} r={n?4:6} fill={color} stroke="#102729" strokeWidth="1.4"/></g>})}
+ </svg></article>})}</div>
+ <div className="lab-tools"><div>{rows.map((_,j)=><button key={j} aria-pressed={at===j} onClick={()=>select(j)}>{caption(j)}</button>)}</div><span>H = pelatihan awal · F = fine-tuning</span></div></div>
+}
+// Counts aggregated from results/{model}_test_predictions.csv in classification report order.
+const matrices:Record<Model,number[][]>={"ResNet18":[[422,1,1,3,1,0,20,0,0,2],[0,441,8,0,0,0,0,0,1,0],[0,2,441,2,0,3,1,0,1,0],[2,0,0,351,9,2,2,3,6,0],[0,0,0,0,361,0,0,14,0,0],[10,8,5,0,0,272,1,0,0,4],[3,0,10,2,4,0,356,0,0,0],[0,0,1,0,1,0,0,448,0,0],[4,1,0,8,0,1,0,0,357,4],[1,0,0,0,0,0,0,0,0,449]],"MobileNetV2":[[429,0,0,2,0,5,10,0,0,4],[0,440,5,0,0,3,0,0,0,2],[0,8,426,1,0,6,4,0,1,4],[0,0,5,355,3,1,3,2,6,0],[0,0,0,1,368,0,0,6,0,0],[5,7,3,1,0,279,4,0,0,1],[7,0,11,1,2,0,353,0,1,0],[0,1,2,0,1,0,3,443,0,0],[5,2,0,22,0,0,0,0,342,4],[0,0,1,0,0,1,0,0,0,448]]};
+function ConfusionMatrix({names,...props}:PlotProps & {names:string[]}){
+ const [mode,set]=useState<Model|"Keduanya">("Keduanya");
+ const [rate,toggle]=useState(false);
+ const [[a,b],pick]=useState<[number,number]>([8,3]);
+ return <div className="lab"><div className="lab-tools"><div>{(["Keduanya",...models] as const).map(m=><button key={m} aria-pressed={mode===m} onClick={()=>set(m)}>{m==="Keduanya"?m:display(m)}</button>)}</div>
+ <div>{["Jumlah","% per baris"].map((v,i)=><button key={v} aria-pressed={rate===!!i} onClick={()=>toggle(!!i)}>{v}</button>)}</div></div>
+ <div className="heat-pair">{models.filter(m=>mode==="Keduanya"||m===mode).map(m=>{
+ const mat=matrices[m],total=mat[a]!.reduce((s,n)=>s+n,0),count=mat[a]![b]!;
+ return <article key={m}><div className="heat-heading"><h3>{display(m)}</h3><Original {...props} model={m}/></div>
+ <p className="read-cell">{names[a]} → {names[b]} <strong>{count} / {total} · {formatMetricPercent(count/total)}</strong></p>
+ <div className="heat-scroll"><div className="heat-grid">
+ <span>Aktual ↓</span>{names.map((v,j)=><span key={v} title={v} className={j===b?"lit":""}>{j+1}</span>)}
+ {mat.map((r,i)=>{const sum=r.reduce((s,n)=>s+n,0);return <div style={{display:"contents"}} key={i}><span className={i===a?"lit":""}>{i+1} {names[i]}</span>{r.map((n,j)=>{
+ const label=names[i]+" → "+names[j]+": "+n+" / "+sum;
+ return <button key={j} title={label} aria-label={label} aria-pressed={a===i&&b===j} onFocus={()=>pick([i,j])} onMouseEnter={()=>pick([i,j])} onClick={()=>pick([i,j])}
+ style={{animationDelay:(i+j)*17+"ms",background:i===j?"rgba(103,228,194,"+n/sum+")":n?"rgba(255,153,89,"+(.13+.26*Math.sqrt(n/22))+")":"#ffffff08",color:i===j?"#062924":n?"#ffdfc6":"#8aa6a3"}}>{rate?(100*n/sum).toFixed(1).replace(".",","):n}</button>
+ })}</div>})}</div></div>
+ <p className="axis">Prediksi → Nomor kolom mengikuti urutan kelas di kiri.</p>
+ </article>})}</div><p className="axis"><span style={{color:"#67e4c2"}}>● Benar</span>　<span style={{color:"#ffc595"}}>● Salah</span>　Pilih sel untuk membandingkan kedua model.</p></div>
+}
+
+const chartTheme=`
+#evaluasi .bg-obsidian-surface,.lab article{background:#102c2d;border:1px solid #ffffff19}
+#evaluasi .text-accent-dark{color:#67e4c2}
+.lab{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;min-width:0;font-variant-numeric:tabular-nums}
+.lab-tools,.heat-heading,.values,.read-cell,.lab-tools>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lab-tools,.axis,.source-plot,.values{color:#bbcfcc;font-size:13px}
+.lab-tools>div{justify-content:flex-start;gap:3px;background:#061919;padding:4px;border-radius:24px}
+.lab-tools button,.source-plot{padding:10px 14px;border-radius:24px;transition:background .2s,color .2s}
+.lab-tools button:hover,.source-plot:hover{background:#ffffff14;color:white}
+.lab-tools button[aria-pressed=true]{background:#baf4de;color:#102728;font-weight:600}
+.lab button:focus-visible{outline:2px solid white;outline-offset:2px}
+.plots,.heat-pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.heat-pair{grid-template-columns:repeat(auto-fit,minmax(min(100%,475px),1fr))}
+.lab article{min-width:0;border-radius:20px;padding:clamp(14px,1.45vw,26px)}
+.lab h3{font-size:21px;letter-spacing:-.04em;font-weight:550;color:white}
+.values{margin:18px 0 6px}
+.values strong{display:block;font-weight:500;font-size:clamp(20px,2vw,32px);letter-spacing:-.05em;color:#ffc595}
+.values span+span{text-align:right}.values span+span strong{color:#67e4c2}
+.plots svg{width:100%;cursor:crosshair;fill:#bcd2cd;font-size:11px}
+.read-cell{font-size:14px;color:#d7e8e5;margin:14px 0;min-height:44px}
+.read-cell strong{color:#ffdeb9;font-weight:500}
+.heat-scroll{overflow:auto;padding:3px}
+.heat-grid{display:grid;grid-template-columns:135px repeat(10,minmax(31px,1fr));min-width:475px;gap:3px;align-items:center;font-size:12px}
+.heat-grid span{color:#abc6c2;text-align:center;font-size:11px;padding:5px 0}
+.heat-grid>span:first-child,.heat-grid div span{text-align:left;position:sticky;left:0;background:#102c2d;z-index:1}
+.heat-grid span.lit{color:#fff;font-weight:650}
+.heat-grid button{height:clamp(32px,2.7vw,48px);border-radius:5px;transition:background .2s,scale .2s}
+.heat-grid button[aria-pressed=true]{outline:2px solid #fff;outline-offset:-2px;scale:1.05}
+.lab .axis{margin-top:12px}
+.f1-track,.f1-track i{display:block;height:3px;border-radius:4px;transform-origin:left}
+.f1-track{background:#ffffff25;margin:6px 0 0}
+#evaluasi table tr:hover{background:#ffffff09}
+@media(max-width:920px){.plots{grid-template-columns:1fr}.plots svg{max-width:560px;display:block;margin:auto}.lab-tools button{padding:10px}}
+@media(prefers-reduced-motion:no-preference){
+.trace{stroke-dasharray:1;animation:drawMetric .85s ease-out}
+.heat-grid button,.lab article,.f1-track i{animation:plotEnter .38s ease-out backwards}
+.f1-track i{animation:extendBar .65s ease-out}
+@keyframes drawMetric{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes plotEnter{from{opacity:0;translate:0 6px}}
+@keyframes extendBar{from{transform:scaleX(0)}}
+}
+`;
