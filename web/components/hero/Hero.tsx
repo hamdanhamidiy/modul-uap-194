@@ -31,15 +31,16 @@ export function Hero() {
     if (reducedMotion) return;
     gsap.registerPlugin(ScrollTrigger);
 
+    let ctxCleanup = () => {};
     const ctx = gsap.context(() => {
       // Masked line-by-line headline entrance
       const lines = [line1Ref.current, line2Ref.current].filter(Boolean);
       if (lines.length > 0) {
         gsap.from(lines, {
-          yPercent: 105,
+          yPercent: 105, rotationX: -68, transformPerspective: 920, transformOrigin: "50% 100%",
           opacity: 0,
-          duration: 0.95,
-          stagger: 0.09,
+          duration: 0.82,
+          stagger: 0.12,
           ease: "power4.out",
           clearProps: "transform,opacity",
         });
@@ -61,6 +62,21 @@ export function Hero() {
         );
       }
 
+      // The landscape opens in five aligned strips, then resolves into the original image.
+      const landscape = sectionRef.current?.nextElementSibling?.querySelector("img");
+      const frame = landscape?.parentElement;
+      const blades = document.querySelectorAll("#beranda .orbit-blade");
+      gsap.fromTo(blades, {visibility:"visible",scaleY:1}, {scaleY:0, duration:.85, stagger:.065, ease:"power4.inOut"});
+      if (frame && landscape) {
+        const curtain = document.createElement("div");
+        curtain.className="atlas-curtain";
+        curtain.setAttribute("aria-hidden","true");
+        for(let n=0;n<5;n++) curtain.appendChild(document.createElement("i"));
+        frame.appendChild(curtain);
+        gsap.fromTo(curtain.children,{visibility:"visible",scaleY:1},{scaleY:0,stagger:.09,ease:"none",
+          scrollTrigger:{trigger:frame,start:"top 98%",end:"top 48%",scrub:.24}});
+        ctxCleanup = () => curtain.remove();
+      }
       // Scene 01 scroll choreography on desktop
       const mm = gsap.matchMedia();
       mm.add("(min-width: 1024px)", () => {
@@ -84,12 +100,12 @@ export function Hero() {
           tl.to(supportRef.current, { opacity: 0.2 }, 0);
         }
         if (earthWrapRef.current) {
-          tl.to(earthWrapRef.current, { scale: 1.08, y: 24 }, 0);
+          tl.to(earthWrapRef.current, { scale: 1.32, y: 74, rotation: -9 }, 0);
         }
       });
     }, sectionRef);
 
-    return () => ctx.revert();
+    return () => {ctx.revert();ctxCleanup();};
   }, [reducedMotion]);
 
   return (
@@ -104,11 +120,11 @@ export function Hero() {
           {/* Left editorial typography column */}
           <div ref={copyColRef} className="relative z-20 lg:col-span-6">
             <p className="font-mono text-[12px] tracking-[0.14em] text-secondary">
-              EUROSAT STUDIO
+              EUROSAT RGB · 10 KELAS
             </p>
 
             <h1
-              id="hero-headline"
+              id="hero-headline" aria-label="Bumi dalam satu citra."
               className="mt-4 text-balance text-[clamp(52px,7.3vw,116px)] font-semibold leading-[0.98] tracking-[-0.065em] text-ink"
             >
               <span className="block overflow-hidden pb-[0.06em]">
@@ -118,7 +134,7 @@ export function Hero() {
               </span>
               <span className="block overflow-hidden pb-[0.08em]">
                 <span ref={line2Ref} className="block">
-                  satu citra.
+                  satu citra
                 </span>
               </span>
             </h1>
@@ -152,7 +168,7 @@ export function Hero() {
             </div>
 
             <p className="mt-10 hidden font-mono text-[12px] text-secondary/80 lg:block">
-              EuroSAT RGB · 10 kelas tutupan lahan · Visual Bumi bersifat ilustratif
+              Visual Bumi bersifat ilustratif
             </p>
           </div>
 
@@ -166,10 +182,53 @@ export function Hero() {
                 scrollProgressRef={scrollProgressRef}
                 reducedMotion={reducedMotion}
               />
+              <div className="orbit-curtain" aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} className="orbit-blade"/>)}</div>
             </div>
           </div>
         </div>
       </div>
+      <style>{`
+        /* EuroSAT demo: students compare models. Chalk / ink / amber, 12 columns.
+           Orbit → landscape → samples → classifier → evidence. Five sensor strips.
+           Mobile stacks scenes, motion-sensitive visitors see the final frame. */
+        main #beranda{margin:0 clamp(8px,1vw,20px);border-radius:0 0 32px 32px;background:#e9eee7;min-height:96svh}
+        main #beranda:before{mask-image:linear-gradient(100deg,transparent 35%,black);background-size:76px 76px}
+        #beranda #hero-headline{font-weight:550;letter-spacing:-.078em;line-height:.99;color:#101c1a}
+        #beranda #hero-headline>span:last-child{font:inherit;letter-spacing:inherit;color:#17635b;padding-bottom:.13em}
+        #hero-headline>span:last-child>span:after{content:"";display:inline-block;width:.14em;height:.14em;border-radius:50%;background:#ef642d;margin-left:.055em}
+        #beranda .z-10>div:before{outline-style:solid;outline-color:#18383125;border-color:#18383148}
+        #beranda .z-10>div:after{background:radial-gradient(circle at 50% 7px,#ed5723 0 6px,transparent 7px)}
+        #beranda .z-10 img{mix-blend-mode:multiply}
+        #beranda .z-10{animation:none}
+        #beranda button{border-radius:12px;min-height:54px}
+        #beranda button+button{background:transparent;border-color:transparent}
+        #beranda button+button:hover{color:#103932;background:#ffffff85}
+        #beranda button+button:hover svg{rotate:45deg}
+        #beranda button svg{transition:rotate .24s,transform .24s}
+        #beranda button:first-child:hover{background:#102e2b}
+        .orbit-curtain,.atlas-curtain{position:absolute;inset:-1px;display:flex;pointer-events:none;z-index:3}
+        .orbit-blade,.atlas-curtain i{flex:1;margin-right:-1px;transform-origin:top;background:#e9eee7;visibility:hidden}
+        .atlas-curtain i{background:#f5f6f0;transform-origin:bottom}
+        #beranda+section{background:#f5f6f0}
+        #beranda+section>div>div:first-child{margin-inline:calc(-1 * min(4vw,64px))}
+        #beranda+section [aria-label="Galeri sampel asli EuroSAT"] button:focus-visible{outline:3px solid #00665f}
+        #beranda+section [aria-label="Galeri sampel asli EuroSAT"] button>div:first-child{aspect-ratio:1}
+        main #klasifikasi{border-radius:32px 32px 0 0;background:#e7ede7}
+        #klasifikasi .bg-accent{background-color:#153e3c}
+        #klasifikasi button:focus-visible,#evaluasi button:focus-visible{outline:3px solid #d66526;outline-offset:4px}
+        @media(max-width:1023px){
+          main #beranda{min-height:auto;padding:100px 0 38px}
+          #beranda .grid{gap:16px}
+          #beranda .z-10>div{width:min(74vw,390px)}
+          #beranda #hero-headline{font-size:clamp(39px,12vw,80px)}
+          #beranda h1+p{margin-top:14px;font-size:16px}
+          #beranda h1+p+div{margin-top:22px}
+          #beranda button{min-height:46px;padding-inline:12px}
+          #beranda+section>div>div:first-child{margin-inline:-6px}
+          .atlas-curtain{display:none}
+        }
+        @media(prefers-reduced-motion:reduce){.orbit-curtain,.atlas-curtain{display:none}#beranda button svg{transition:none}}
+      `}</style>
     </section>
   );
 }
