@@ -158,7 +158,8 @@ body,main,.bg-canvas{background-color:var(--paper)}
 @keyframes readingLine{from{scale:0 1}to{scale:1 1}}
 @media(prefers-reduced-motion:no-preference){
  #beranda .z-10>div:after{animation:orbitTrack 54s linear infinite}
- #beranda h1+p,#beranda h1+p+div{animation:atlasEnter .75s .14s var(--glide) backwards}
+ #beranda h1+p{opacity:1!important}
+ #beranda h1+p+div{animation:atlasEnter .75s .14s var(--glide) backwards}
  #beranda h1+p+div{animation-delay:.24s}
  #beranda button{transition:translate .36s var(--glide),background-color .28s,color .28s,box-shadow .3s}
  #beranda button:hover{translate:0 -3px}
