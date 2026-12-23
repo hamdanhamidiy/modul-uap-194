@@ -110,6 +110,9 @@ export function useClassification() {
       const localReqId = requestIdRef.current;
       const controller = new AbortController();
       sampleAbortRef.current = controller;
+      setSelectedInput(null);
+      setStatus("empty");
+      setLiveAnnouncement("Memuat sampel " + sample.label + "…");
 
       setErrorMessage(null);
       setPrediction(null);
