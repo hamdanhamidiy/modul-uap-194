@@ -49,7 +49,7 @@ export function Hero() {
       // Earth entrance from right: scale 0.88 -> 1, opacity 0 -> 1, 1.4s power3.out
       if (earthWrapRef.current) {
         gsap.fromTo(
-          earthWrapRef.current,
+          earthWrapRef.current.parentElement!,
           { x: 40, scale: 0.88, opacity: 0 },
           {
             x: 0,
@@ -57,7 +57,7 @@ export function Hero() {
             opacity: 1,
             duration: 1.4,
             ease: "power3.out",
-            clearProps: "x,opacity",
+            clearProps: "transform,opacity",
           },
         );
       }
@@ -74,7 +74,7 @@ export function Hero() {
         for(let n=0;n<5;n++) curtain.appendChild(document.createElement("i"));
         frame.appendChild(curtain);
         gsap.fromTo(curtain.children,{visibility:"visible",scaleY:1},{scaleY:0,stagger:.09,ease:"none",
-          scrollTrigger:{trigger:frame,start:"top 98%",end:"top 48%",scrub:.24}});
+          scrollTrigger:{trigger:frame,start:"top 98%",end:"top 48%",scrub:.18}});
         ctxCleanup = () => curtain.remove();
       }
       // Scene 01 scroll choreography on desktop
@@ -86,7 +86,7 @@ export function Hero() {
             trigger: sectionRef.current,
             start: "top top",
             end: "bottom top",
-            scrub: 0.35,
+            scrub: 0.18,
             onUpdate: (self) => {
               scrollProgressRef.current = self.progress;
             },
@@ -96,11 +96,9 @@ export function Hero() {
         if (copyColRef.current) {
           tl.to(copyColRef.current, { y: -54 }, 0);
         }
-        if (supportRef.current) {
-          tl.to(supportRef.current, { opacity: 0.2 }, 0);
-        }
+
         if (earthWrapRef.current) {
-          tl.to(earthWrapRef.current, { scale: 1.32, y: 74, rotation: -9 }, 0);
+          tl.to(earthWrapRef.current, { scale: 1.16, y: 46, rotation: -5 }, 0);
         }
       });
     }, sectionRef);

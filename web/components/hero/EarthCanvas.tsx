@@ -63,7 +63,7 @@ export function EarthCanvas({ scrollProgressRef, reducedMotion }: EarthCanvasPro
         const entry = entries[0];
         if (entry) setInView(entry.isIntersecting);
       },
-      { rootMargin: "160px 0px" },
+      { rootMargin: "0px 0px" },
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -111,7 +111,7 @@ export function EarthCanvas({ scrollProgressRef, reducedMotion }: EarthCanvasPro
       {!showStaticFallback && webglReady ? (
         <WebGLErrorBoundary fallback={<EarthFallback />}>
           <Canvas
-            dpr={[1, 2]}
+            dpr={[1, 1.25]}
             frameloop={shouldRenderLoop ? "always" : "demand"}
             camera={{ position: [0, 0, 6.4], fov: 44 }}
             gl={{

@@ -121,12 +121,12 @@ export function Navbar() {
     <>
       <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center px-4 md:px-[5vw]">
         <div
-          className={`pointer-events-auto flex items-center justify-between transition-[max-width,margin-top,padding,background-color,border-color,box-shadow,border-radius] duration-[420ms] ease-editorial ${
+          className={`pointer-events-auto flex items-center justify-between transition-[background-color,border-color,box-shadow] duration-300 ease-editorial ${
             scrolled
               ? overDark
-                ? "mt-3 w-full max-w-[920px] rounded-full border border-white/15 bg-[#14161B]/95 px-4 py-2 text-white shadow-[0_14px_38px_rgba(0,0,0,0.42)] backdrop-blur-md md:px-5"
-                : "mt-3 w-full max-w-[920px] rounded-full border border-border bg-white/95 px-4 py-2 text-ink shadow-[0_8px_30px_rgba(17,17,17,0.08)] backdrop-blur-md md:px-5"
-              : "mt-0 w-full max-w-editorial rounded-none border border-transparent bg-transparent px-0 py-4 text-ink shadow-none"
+                ? "mt-3 w-full max-w-[920px] rounded-full border border-white/15 bg-[#14161B]/95 px-4 py-2 text-white shadow-[0_14px_38px_rgba(0,0,0,0.42)]  md:px-5"
+                : "mt-3 w-full max-w-[920px] rounded-full border border-border bg-white/95 px-4 py-2 text-ink shadow-[0_8px_30px_rgba(17,17,17,0.08)]  md:px-5"
+              : "mt-3 w-full max-w-[920px] rounded-full border border-transparent bg-transparent px-4 py-2 md:px-5 text-ink shadow-none"
           }`}
         >
           {/* Left: Geometric EuroSAT logo + wordmark */}

@@ -455,7 +455,13 @@ const matrices:Record<Model,number[][]>={"ResNet18":[[422,1,1,3,1,0,20,0,0,2],[0
 function ConfusionMatrix({names,...props}:PlotProps & {names:string[]}){
  const [mode,set]=useState<Model|"Keduanya">("Keduanya");
  const [rate,toggle]=useState(false);
- const [[a,b],pick]=useState<[number,number]>([8,3]);
+ const [[a,b],setCell]=useState<[number,number]>([8,3]);
+ const pending=useRef(0);
+ useEffect(()=>()=>cancelAnimationFrame(pending.current),[]);
+ function pick(pair:[number,number]){
+   cancelAnimationFrame(pending.current);
+   if(pair[0]!==a||pair[1]!==b)pending.current=requestAnimationFrame(()=>setCell(pair));
+ }
  return <div className="lab"><div className="lab-tools"><div>{(["Keduanya",...models] as const).map(m=><button key={m} aria-pressed={mode===m} onClick={()=>set(m)}>{m==="Keduanya"?m:display(m)}</button>)}</div>
  <div>{["Jumlah","% per baris"].map((v,i)=><button key={v} aria-pressed={rate===!!i} onClick={()=>toggle(!!i)}>{v}</button>)}</div></div>
  <div className="heat-pair">{models.filter(m=>mode==="Keduanya"||m===mode).map(m=>{
@@ -467,7 +473,7 @@ function ConfusionMatrix({names,...props}:PlotProps & {names:string[]}){
  {mat.map((r,i)=>{const sum=r.reduce((s,n)=>s+n,0);return <div style={{display:"contents"}} key={i}><span className={i===a?"lit":""}>{i+1} {names[i]}</span>{r.map((n,j)=>{
  const label=names[i]+" → "+names[j]+": "+n+" / "+sum;
  return <button key={j} title={label} aria-label={label} aria-pressed={a===i&&b===j} onFocus={()=>pick([i,j])} onMouseEnter={()=>pick([i,j])} onClick={()=>pick([i,j])}
- style={{animationDelay:(i+j)*17+"ms",background:i===j?"rgba(103,228,194,"+n/sum+")":n?"rgba(255,153,89,"+(.13+.26*Math.sqrt(n/22))+")":"#ffffff08",color:i===j?"#062924":n?"#ffdfc6":"#8aa6a3"}}>{rate?(100*n/sum).toFixed(1).replace(".",","):n}</button>
+ style={{background:i===j?"rgba(103,228,194,"+n/sum+")":n?"rgba(255,153,89,"+(.13+.26*Math.sqrt(n/22))+")":"#ffffff08",color:i===j?"#062924":n?"#ffdfc6":"#8aa6a3"}}>{rate?(100*n/sum).toFixed(1).replace(".",","):n}</button>
  })}</div>})}</div></div>
  <p className="axis">Prediksi → Nomor kolom mengikuti urutan kelas di kiri.</p>
  </article>})}</div><p className="axis"><span style={{color:"#67e4c2"}}>● Benar</span>　<span style={{color:"#ffc595"}}>● Salah</span>　Pilih sel untuk membandingkan kedua model.</p></div>
@@ -499,8 +505,8 @@ const chartTheme=`
 .heat-grid span{color:#abc6c2;text-align:center;font-size:11px;padding:5px 0}
 .heat-grid>span:first-child,.heat-grid div span{text-align:left;position:sticky;left:0;background:#102c2d;z-index:1}
 .heat-grid span.lit{color:#fff;font-weight:650}
-.heat-grid button{height:clamp(32px,2.7vw,48px);border-radius:5px;transition:background .2s,scale .2s}
-.heat-grid button[aria-pressed=true]{outline:2px solid #fff;outline-offset:-2px;scale:1.05}
+.heat-grid button{height:clamp(32px,2.7vw,48px);border-radius:5px;transition:background .16s,scale .16s}
+.heat-grid button[aria-pressed=true]{outline:2px solid #fff;outline-offset:-2px;scale:1.025}
 .lab .axis{margin-top:12px}
 .f1-track,.f1-track i{display:block;height:3px;border-radius:4px;transform-origin:left}
 .f1-track{background:#ffffff25;margin:6px 0 0}
@@ -508,7 +514,7 @@ const chartTheme=`
 @media(max-width:920px){.plots{grid-template-columns:1fr}.plots svg{max-width:560px;display:block;margin:auto}.lab-tools button{padding:10px}}
 @media(prefers-reduced-motion:no-preference){
 .trace{stroke-dasharray:1;animation:drawMetric .85s ease-out}
-.heat-grid button,.lab article,.f1-track i{animation:plotEnter .38s ease-out backwards}
+.heat-grid,.lab article{animation:plotEnter .32s cubic-bezier(.22,1,.36,1) backwards}
 .f1-track i{animation:extendBar .65s ease-out}
 @keyframes drawMetric{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes plotEnter{from{opacity:0;translate:0 6px}}

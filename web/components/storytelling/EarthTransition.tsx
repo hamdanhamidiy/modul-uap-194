@@ -60,7 +60,7 @@ export function EarthTransition({
     const canvas=lens.current, frame=frameRef.current, photo=imageRef.current;
     const g=canvas?.getContext("2d");
     if(!canvas||!frame||!photo||!g||reducedMotion)return;
-    let raf=0, visible=false, last=0, phase=0, previousY=window.scrollY, drift=0;
+    let w=0,h=0,raf=0, visible=false, last=0, phase=0, previousY=window.scrollY, drift=0;
     let x=focusPoint.current.x/100,y=focusPoint.current.y/100;
     let pointer:{x:number;y:number}|null=null;
     const move=(e:PointerEvent)=>{
@@ -70,15 +70,16 @@ export function EarthTransition({
     };
     const leave=()=>{pointer=null};
     const resize=()=>{
-      const d=Math.min(1.5,window.devicePixelRatio);
+      w=frame.clientWidth;h=frame.clientHeight;
+      const d=Math.min(1.25,window.devicePixelRatio,Math.sqrt(1100000/Math.max(1,w*h)));
       canvas.width=Math.round(frame.clientWidth*d);canvas.height=Math.round(frame.clientHeight*d);
       g.setTransform(d,0,0,d,0,0);
     };
     const draw=(now:number)=>{
       raf=requestAnimationFrame(draw);
-      if(now-last<24)return;
+
       const dt=Math.min(50,now-last);last=now;phase+=dt*.001;
-      const w=frame.clientWidth,h=frame.clientHeight;
+
       g.clearRect(0,0,w,h);
       if(!photo.naturalWidth||w<600)return;
       const r=Math.min(114,w*.092), k=1-Math.exp(-dt/98);
@@ -96,7 +97,8 @@ export function EarthTransition({
       }
       g.closePath();g.save();g.clip();
       const z=1.65;
-      g.drawImage(photo,-cx*z,-cy*z,w*z,h*z);
+      const sw=r*photo.naturalWidth/(w*z),sh=r*photo.naturalHeight/(h*z);
+      g.drawImage(photo,x*photo.naturalWidth-sw,y*photo.naturalHeight-sh,2*sw,2*sh,-r,-r,2*r,2*r);
       g.restore();g.strokeStyle="rgba(255,255,244,.93)";g.lineWidth=1.6;g.stroke();
       g.rotate(phase*.14+window.scrollY*.001);
       for(let j=0;j<48;j++){
@@ -104,7 +106,7 @@ export function EarthTransition({
         g.fillRect(r+4,-.7,j%12===0?10:3,1.4);
       }
       g.restore();
-      for(let i=0;i<74;i++){
+      for(let i=0;i<48;i++){
         const px=w*((i*.61803+phase*.007)%1);
         const py=h*((i*.3917+Math.sin(phase*.45+i)*.028-window.scrollY*(.00008+i%3*.00004))%1+1)%h;
         const distance=Math.hypot(px-cx,py-cy);
@@ -114,7 +116,7 @@ export function EarthTransition({
       }
       g.globalAlpha=1;
     };
-    const sync=()=>{cancelAnimationFrame(raf);if(visible&&!document.hidden&&frame.clientWidth>=600)raf=requestAnimationFrame(draw)};
+    const sync=()=>{cancelAnimationFrame(raf);last=performance.now();previousY=window.scrollY;if(visible&&!document.hidden&&frame.clientWidth>=600)raf=requestAnimationFrame(draw)};
     const io=new IntersectionObserver(entries=>{visible=!!entries[0]?.isIntersecting;sync()});
     const ro=new ResizeObserver(()=>{resize();sync()});ro.observe(frame);io.observe(frame);
     frame.addEventListener("pointermove",move);frame.addEventListener("pointerleave",leave);
@@ -138,7 +140,7 @@ export function EarthTransition({
               trigger: frameRef.current,
               start: "top 86%",
               end: "top 22%",
-              scrub: 0.4,
+              scrub: 0.18,
             },
           });
 
@@ -183,8 +185,8 @@ export function EarthTransition({
             <h2 aria-label="Jelajahi lanskap" onPointerMove={e=>{
               if(reducedMotion||e.pointerType!=="mouse")return;
               const cursor=e.clientX;
-              e.currentTarget.querySelectorAll("b").forEach(el=>{
-                const rect=el.getBoundingClientRect();
+              const letters=Array.from(e.currentTarget.querySelectorAll("b"),el=>({el,rect:el.getBoundingClientRect()}));
+              letters.forEach(({el,rect})=>{
                 const weight=Math.exp(-Math.pow((cursor-rect.left-rect.width/2)/85,2));
                 el.style.setProperty("--lift",String(weight));
               });
@@ -248,7 +250,7 @@ export function EarthTransition({
           .terrain-intro h2{font-size:clamp(52px,7.6vw,124px);line-height:1.04;letter-spacing:-.078em;color:#101d1b;font-weight:540}
           .terrain-intro h2 span{display:inline-block;white-space:nowrap}
           .terrain-intro h2 span+span{margin-left:.2em}
-          .terrain-intro h2 b{display:inline-block;font-weight:inherit;--lift:0;transform:translateY(calc(-.13em * var(--lift)));text-shadow:0 calc(.025em * var(--lift)) #ef6739,0 calc(.055em * var(--lift)) #b6421d,0 calc(.085em * var(--lift)) #592b22,0 calc(.1em * var(--lift)) #14221e;transition:transform .22s var(--glide),text-shadow .22s var(--glide)}
+          .terrain-intro h2 b{display:inline-block;font-weight:inherit;--lift:0;transform:translateY(calc(-.13em * var(--lift)));text-shadow:0 calc(.025em * var(--lift)) #ef6739,0 calc(.055em * var(--lift)) #b6421d,0 calc(.085em * var(--lift)) #592b22,0 calc(.1em * var(--lift)) #14221e;transition:transform .18s ease-out}
           .terrain-intro p{max-width:24ch;color:#3b544c;padding-bottom:.4em}
           .terrain{isolation:isolate}
           .terrain .map-tag{font-family:var(--font-geist-mono),monospace;letter-spacing:.025em;text-transform:uppercase;font-size:clamp(11px,1vw,14px);border-radius:6px;border:1px solid #ffffff70}
