@@ -41,7 +41,7 @@ export function PredictionResults({
           </h3>
           <p className="mt-3 max-w-[44ch] text-[15px] leading-[1.55] text-secondary">
             {status === "loading"
-              ? "ResNet-18 dan MobileNetV2 sedang membaca citra yang sama di server PyTorch lokal."
+              ? "ResNet-18 dan MobileNetV2 sedang membaca citra yang sama langsung di perangkat Anda."
               : "Tekan tombol Analisis citra di sebelah kiri untuk melihat prediksi kelas teratas, tingkat keyakinan softmax, dan distribusi probabilitas dari ResNet-18 serta MobileNetV2."}
           </p>
         </div>

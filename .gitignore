@@ -19,3 +19,7 @@ data/
 # Aplikasi online membaca potongan bobot di models/chunks/.
 # Model utuh tersedia di ZIP lokal; jangan push keduanya bersamaan.
 models/*.pt
+
+# Static model assets generated from original checkpoints at build time
+web/public/eurosat/
+web/public/ort/

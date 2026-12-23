@@ -1,8 +1,8 @@
 # EuroSAT Studio — UAP Machine Learning 2026
 
-**Perbandingan ResNet-18 dan MobileNetV2 pada klasifikasi tutupan lahan citra satelit EuroSAT RGB.** Repository ini menyatukan kode eksperimen reproducible, hasil evaluasi aktual, dua checkpoint terlatih, dan web klasifikasi Streamlit.
+**Perbandingan ResNet-18 dan MobileNetV2 pada klasifikasi tutupan lahan citra satelit EuroSAT RGB.** Repository ini menyatukan kode eksperimen reproducible, hasil evaluasi aktual, dua checkpoint terlatih, dan web klasifikasi Next.js dengan ONNX Runtime Web serta Streamlit sebagai cadangan.
 
-**Status:** training dan evaluasi kedua model selesai; inferensi kedua checkpoint pada citra contoh berhasil. Deploy web publik belum dilakukan. Sebelum penyerahan UAP, isi URL live demo dan uji deployment.
+**Status:** training dan evaluasi kedua model selesai; inferensi kedua checkpoint pada citra contoh berhasil. Frontend publik: https://eurosat-studio.vercel.app/. Versi browser mengekspor checkpoint PyTorch asli ke ONNX pada saat build dan menggunakan WebAssembly untuk inferensi.
 
 ## Hasil eksperimen
 
@@ -72,7 +72,15 @@ ResNet-18 unggul sekitar 0,37 poin persentase pada accuracy dan 0,36 poin pada M
 
 **Dataset 27.000 gambar tidak disimpan di GitHub** agar repository ringan; notebook mengunduh langsung dari `torchvision.datasets.EuroSAT` ketika direproduksi. `split_manifest_seed42.csv` menyimpan path relatif dan SHA-256 setiap gambar. Checkpoint asli tetap beridentitas SHA-256 sama. Pada GitHub, bobot disimpan sebagai **potongan biner berurutan** di `models/chunks/` untuk menghindari kegagalan upload file besar; `inference.py` menggabungkannya di memori dan memverifikasi SHA-256 sebelum memuat model. ZIP lokal juga menyertakan dua berkas `.pt` utuh.
 
-## Jalankan EuroSAT Studio (Next.js + FastAPI)
+## Deployment utama (Vercel + ONNX Runtime Web)
+
+Frontend menggunakan model ONNX FP32 yang diekspor dari checkpoint PyTorch asli saat build. Tidak ada pelatihan ulang, server inferensi, maupun pengiriman gambar pengguna. Model dimuat saat analisis pertama (~54 MB total), kemudian digunakan kembali. Metrik, grafik, CSV dan gambar sampel berasal dari artefak asli. Preprocessing browser memakai RGB, resize bilinear antialias 160×160 dan normalisasi ImageNet. Decoder browser dapat berbeda sedikit dari Pillow.
+
+Pada Vercel gunakan Root Directory `web`, framework Next.js, build command `npm run build` (default), dan izinkan akses file di luar Root Directory. Script prebuild melakukan ekspor serta pemeriksaan tiga citra contoh terhadap PyTorch sebelum build dilanjutkan. Tidak perlu `NEXT_PUBLIC_API_BASE_URL`. Output model, runtime WASM, serta data statis dibuat di `web/public/` dan tidak diduplikasi dalam Git.
+
+Untuk menyiapkan lokal, install dependensi Python CPU dan ONNX yang sama dengan `web/scripts/prepare-browser.sh`, lalu dari folder web jalankan `npm ci`, `EUROSAT_LOCAL_EXPORT=1 npm run build` (Linux/macOS) dan `npm start`. Di Windows PowerShell gunakan `$env:EUROSAT_LOCAL_EXPORT="1"`, jalankan `python ../tools/export_browser.py`, salin `ort-wasm-simd-threaded.mjs` serta `ort-wasm-simd-threaded.wasm` dari node_modules/onnxruntime-web/dist ke public/ort, lalu `npx next build` dan `npm start`. Mode FastAPI dan Streamlit tetap tersedia untuk inferensi PyTorch terpisah.
+
+## Jalankan backend FastAPI (opsional, referensi PyTorch)
 
 Prasyarat: **Python 3.11 atau 3.12** dan **Node.js 20+** (dengan `npm` dan lockfile `web/package-lock.json`). Salin `.env.example` bila ingin menyesuaikan origin CORS atau port API.
 

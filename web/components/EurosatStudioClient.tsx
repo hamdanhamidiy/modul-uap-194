@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { HealthResponse, MetricsResponse, SampleItem } from "@/lib/types";
+import type { MetricsResponse, SampleItem } from "@/lib/types";
 import { FALLBACK_SAMPLES } from "@/lib/eurosat";
-import { fetchHealth, fetchMetrics, fetchSamples } from "@/lib/api";
+import { fetchMetrics, fetchSamples } from "@/lib/api";
 import { useClassification } from "@/hooks/useClassification";
 import { SmoothScroll } from "./motion/SmoothScroll";
 import { Navbar } from "./navigation/Navbar";
@@ -15,7 +15,6 @@ import { Footer } from "./shared/Footer";
 
 export function EurosatStudioClient() {
   const [samples, setSamples] = useState<SampleItem[]>(FALLBACK_SAMPLES);
-  const [health, setHealth] = useState<HealthResponse | null>(null);
   const [metrics, setMetrics] = useState<MetricsResponse | null>(null);
   const [metricsError, setMetricsError] = useState<string | null>(null);
 
@@ -32,10 +31,6 @@ export function EurosatStudioClient() {
         // Keep allowlisted fallback sample descriptors while backend starts.
       });
 
-    fetchHealth(controller.signal)
-      .then((data) => setHealth(data))
-      .catch(() => undefined);
-
     fetchMetrics(controller.signal)
       .then((data) => {
         setMetrics(data);
@@ -44,7 +39,7 @@ export function EurosatStudioClient() {
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
         setMetricsError(
-          "Metrik evaluasi tidak dapat dimuat dari backend lokal. Pastikan FastAPI berjalan.",
+          "Metrik evaluasi tidak dapat dimuat. Coba muat ulang halaman.",
         );
       });
 
@@ -75,7 +70,7 @@ export function EurosatStudioClient() {
 
         <ClassificationWorkspace
           samples={samples}
-          health={health}
+          health={null}
           selectedInput={classification.selectedInput}
           status={classification.status}
           prediction={classification.prediction}
