@@ -80,7 +80,7 @@ export function PredictionMap({ data }: { data: PredictionsFile }) {
           observer.disconnect();
         }
       },
-      { rootMargin: "0px 0px -22% 0px" },
+      { rootMargin: "0px 0px -12% 0px" },
     );
     observer.observe(root);
     return () => {
@@ -193,6 +193,7 @@ class Engine {
   private colors: string[];
   private pale: string[];
   private ink: string;
+  private blank: string;
   private raf = 0;
   private started = 0;
   private swept = 0;
@@ -219,6 +220,7 @@ class Engine {
     this.colors = data.classes.map((c) => css.getPropertyValue(`--c-${c}`).trim());
     this.pale = this.colors.map((c) => mixWithWhite(c, 0.5));
     this.ink = css.getPropertyValue("--ink").trim();
+    this.blank = css.getPropertyValue("--haze").trim();
     if (this.calm) this.swept = 1;
   }
 
@@ -303,7 +305,7 @@ class Engine {
     g.clearRect(0, 0, this.canvas.width / dpr, height);
 
     if (this.sweepStart && this.swept < 1) this.swept = clamp01((now - this.sweepStart) / 1700);
-    const line = this.swept * height;
+    const line = this.swept > 0 ? this.swept * height : -1;
     const t = (now - this.started) / 1000;
     let busy = this.swept > 0 && this.swept < 1;
 
@@ -332,7 +334,12 @@ class Engine {
         }
         const color = local > 0.5 ? this.next[i]! : this.shown[i]!;
         const top = strip.y + y * cell;
-        if (top > line) continue;
+        if (top > line) {
+          // Belum terekam: petak kosong, supaya baris tidak tampak hilang sebelum peta dibuka.
+          g.fillStyle = this.blank;
+          g.fillRect(strip.x + x * cell, top, cell - gap, cell - gap);
+          continue;
+        }
         const wrong = color !== this.actual[i];
         const side = (cell - gap) * size;
         const px = strip.x + x * cell + (cell - gap - side) / 2;
