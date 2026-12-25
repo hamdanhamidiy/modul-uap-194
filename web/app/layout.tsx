@@ -1,12 +1,37 @@
-import type { Metadata } from "next";
-import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 
+const sans = localFont({
+  src: "./fonts/EurosatGrotesk.woff2",
+  variable: "--font-sans",
+  weight: "400 720",
+  declarations: [{ prop: "font-stretch", value: "100% 118%" }],
+  display: "swap",
+});
+
+const pixel = localFont({
+  src: "./fonts/HandjetPixel.woff2",
+  variable: "--font-pixel",
+  weight: "400",
+  display: "swap",
+  adjustFontFallback: false,
+});
+
+const title = "EuroSAT Studio: sungai atau jalan raya?";
+const description =
+  "Uji ResNet-18 dan MobileNetV2 pada sepuluh jenis tutupan lahan dari citra satelit EuroSAT, langsung di browser.";
+
 export const metadata: Metadata = {
-  title: "EuroSAT Studio — Klasifikasi Tutupan Lahan Satelit",
-  description:
-    "Klasifikasikan tutupan lahan dari citra satelit menggunakan ResNet-18 dan MobileNetV2 pada 10 kelas EuroSAT RGB.",
+  metadataBase: new URL("https://eurosat-studio.vercel.app"),
+  title,
+  description,
+  openGraph: { title, description, url: "/", siteName: "EuroSAT Studio", locale: "id_ID", type: "website" },
+  twitter: { card: "summary_large_image", title, description },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#d3e1ea",
 };
 
 export default function RootLayout({
@@ -15,10 +40,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${GeistSans.variable} ${GeistMono.variable}`}>
-      <body className="font-sans antialiased selection:bg-accent selection:text-white">
-        {children}
-      </body>
+    <html lang="id" className={`${sans.variable} ${pixel.variable}`}>
+      <body className="font-sans">{children}</body>
     </html>
   );
 }

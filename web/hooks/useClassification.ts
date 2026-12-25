@@ -3,17 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   DemoStatus,
+  LoadProgress,
+  ModelName,
   PredictionResponse,
   SampleItem,
   SelectedInput,
 } from "@/lib/types";
-import { ApiError, fetchSampleAsFile, postPredict } from "@/lib/api";
-import { sanitizeFilename } from "@/lib/eurosat";
+import { fetchSampleAsFile, postPredict } from "@/lib/api";
+import { getClassGloss, sanitizeFilename } from "@/lib/eurosat";
 import { scrollToTarget } from "@/lib/animation";
 
-function readImageDimensions(
-  objectUrl: string,
-): Promise<{ width: number; height: number } | null> {
+export type DownloadProgress = Partial<Record<ModelName, LoadProgress>>;
+
+function readImageDimensions(objectUrl: string): Promise<{ width: number; height: number } | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
@@ -21,6 +23,8 @@ function readImageDimensions(
     img.src = objectUrl;
   });
 }
+
+const isAbort = (err: unknown) => err instanceof DOMException && err.name === "AbortError";
 
 export function useClassification() {
   const [selectedInput, setSelectedInput] = useState<SelectedInput | null>(null);
@@ -30,199 +34,166 @@ export function useClassification() {
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
   const [selectionVersion, setSelectionVersion] = useState(0);
   const [resultVersion, setResultVersion] = useState(0);
+  const [download, setDownload] = useState<DownloadProgress>({});
 
-  const predictAbortRef = useRef<AbortController | null>(null);
-  const sampleAbortRef = useRef<AbortController | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const requestIdRef = useRef(0);
   const objectUrlRef = useRef<string | null>(null);
+  // Setelah analisis pertama, bobot sudah di memori: sampel berikutnya langsung dianalisis.
+  const warmRef = useRef(false);
 
   useEffect(() => {
     return () => {
-      predictAbortRef.current?.abort();
-      sampleAbortRef.current?.abort();
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current);
-      }
+      abortRef.current?.abort();
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     };
   }, []);
 
-  const cancelPending = useCallback(() => {
+  /** Batalkan pekerjaan sebelumnya dan mulai permintaan baru. */
+  const begin = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = new AbortController();
     requestIdRef.current += 1;
-    predictAbortRef.current?.abort();
-    predictAbortRef.current = null;
-    sampleAbortRef.current?.abort();
-    sampleAbortRef.current = null;
+    return { id: requestIdRef.current, signal: abortRef.current.signal };
   }, []);
 
   const replaceObjectUrl = useCallback((nextUrl: string | null) => {
-    if (objectUrlRef.current && objectUrlRef.current !== nextUrl) {
-      URL.revokeObjectURL(objectUrlRef.current);
-    }
+    if (objectUrlRef.current && objectUrlRef.current !== nextUrl) URL.revokeObjectURL(objectUrlRef.current);
     objectUrlRef.current = nextUrl;
   }, []);
 
-  const selectFile = useCallback(
-    async (
-      file: File,
-      source: "upload" | "sample" = "upload",
-      sampleMeta?: { id: string; width: number; height: number },
-    ) => {
-      cancelPending();
-      const localReqId = requestIdRef.current;
+  const analyzeInput = useCallback(
+    async (input: SelectedInput) => {
+      const { id, signal } = begin();
+      setStatus("loading");
+      setErrorMessage(null);
+      setLiveAnnouncement("Menganalisis citra dengan ResNet-18 dan MobileNetV2.");
 
+      try {
+        const response = await postPredict(input.file, signal, (step) => {
+          if (requestIdRef.current === id) setDownload((prev) => ({ ...prev, [step.model]: step }));
+        });
+        if (requestIdRef.current !== id) return;
+        warmRef.current = true;
+        setPrediction(response);
+        setStatus("success");
+        setResultVersion((v) => v + 1);
+        setSelectedInput((prev) =>
+          prev ? { ...prev, width: response.image.width, height: response.image.height } : prev,
+        );
+
+        const rn = getClassGloss(response.models.ResNet18.predicted_class);
+        const mn = getClassGloss(response.models.MobileNetV2.predicted_class);
+        setLiveAnnouncement(
+          response.agreement
+            ? `Analisis selesai. Kedua model menjawab ${rn}.`
+            : `Analisis selesai. ResNet-18 menjawab ${rn}, MobileNetV2 menjawab ${mn}.`,
+        );
+      } catch (err) {
+        if (isAbort(err) || requestIdRef.current !== id) return;
+        // fetch melempar TypeError bila jaringan putus; pesan aslinya tidak berguna bagi pengguna.
+        const message =
+          err instanceof TypeError
+            ? "Koneksi terputus saat mengunduh model. Periksa jaringan, lalu coba lagi."
+            : err instanceof Error
+              ? err.message
+              : "Citra tidak dapat dianalisis.";
+        setErrorMessage(message);
+        setStatus("error");
+        setLiveAnnouncement(`Gagal menganalisis citra: ${message}`);
+      }
+    },
+    [begin],
+  );
+
+  const acceptFile = useCallback(
+    (file: File, sample?: SampleItem): SelectedInput => {
       const objectUrl = URL.createObjectURL(file);
       replaceObjectUrl(objectUrl);
-
-      const safeFilename = sanitizeFilename(file.name);
-      setSelectedInput({
-        source,
-        sampleId: sampleMeta?.id,
+      const input: SelectedInput = {
+        source: sample ? "sample" : "upload",
+        sampleId: sample?.id,
+        className: sample?.class_name,
         file,
-        safeFilename,
+        safeFilename: sanitizeFilename(file.name),
         objectUrl,
-        width: sampleMeta?.width ?? null,
-        height: sampleMeta?.height ?? null,
+        width: sample?.width ?? null,
+        height: sample?.height ?? null,
         sizeBytes: file.size,
-      });
+      };
+      setSelectedInput(input);
       setStatus("ready");
       setPrediction(null);
       setErrorMessage(null);
       setSelectionVersion((v) => v + 1);
-      setLiveAnnouncement(`Citra ${safeFilename} siap dianalisis.`);
+      setLiveAnnouncement(`Citra ${input.safeFilename} siap dianalisis.`);
+      return input;
+    },
+    [replaceObjectUrl],
+  );
 
-      if (!sampleMeta) {
-        const dims = await readImageDimensions(objectUrl);
-        if (requestIdRef.current === localReqId && dims) {
-          setSelectedInput((prev) =>
-            prev && prev.objectUrl === objectUrl
-              ? { ...prev, width: dims.width, height: dims.height }
-              : prev,
-          );
-        }
+  const selectFile = useCallback(
+    async (file: File) => {
+      const { id } = begin();
+      const input = acceptFile(file);
+      const size = await readImageDimensions(input.objectUrl);
+      if (requestIdRef.current === id && size) {
+        setSelectedInput((prev) => (prev?.objectUrl === input.objectUrl ? { ...prev, ...size } : prev));
       }
     },
-    [cancelPending, replaceObjectUrl],
+    [acceptFile, begin],
   );
 
   const selectSample = useCallback(
     async (sample: SampleItem, shouldScroll = false) => {
-      cancelPending();
-      const localReqId = requestIdRef.current;
-      const controller = new AbortController();
-      sampleAbortRef.current = controller;
-      setSelectedInput(null);
-      setStatus("empty");
-      setLiveAnnouncement("Memuat sampel " + sample.label + "…");
-
-      setErrorMessage(null);
-      setPrediction(null);
-
-      if (shouldScroll) {
-        scrollToTarget("#klasifikasi", -84);
-      }
-
+      const { id, signal } = begin();
+      if (shouldScroll) scrollToTarget("#alat-uji", -16);
       try {
-        const file = await fetchSampleAsFile(sample, controller.signal);
-        if (requestIdRef.current !== localReqId) return;
-        await selectFile(file, "sample", {
-          id: sample.id,
-          width: sample.width,
-          height: sample.height,
-        });
+        const file = await fetchSampleAsFile(sample, signal);
+        if (requestIdRef.current !== id) return;
+        const input = acceptFile(file, sample);
+        if (warmRef.current) await analyzeInput(input);
       } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        if (requestIdRef.current !== localReqId) return;
-        const msg =
-          err instanceof Error ? err.message : "Gagal memuat citra contoh dari server.";
-        setErrorMessage(msg);
+        if (isAbort(err) || requestIdRef.current !== id) return;
+        const message = err instanceof Error ? err.message : "Citra contoh tidak dapat dimuat.";
+        setSelectedInput(null);
+        setErrorMessage(message);
         setStatus("error");
-        setLiveAnnouncement(msg);
+        setLiveAnnouncement(message);
       }
     },
-    [cancelPending, selectFile],
+    [acceptFile, analyzeInput, begin],
   );
 
   const clear = useCallback(() => {
-    cancelPending();
+    begin();
     replaceObjectUrl(null);
     setSelectedInput(null);
     setPrediction(null);
     setErrorMessage(null);
     setStatus("empty");
     setLiveAnnouncement("Citra dihapus. Pilih contoh atau unggah berkas baru.");
-  }, [cancelPending, replaceObjectUrl]);
+  }, [begin, replaceObjectUrl]);
 
-  const analyze = useCallback(async () => {
-    if (!selectedInput || status === "loading") return;
-
-    cancelPending();
-    const localReqId = requestIdRef.current;
-    const controller = new AbortController();
-    predictAbortRef.current = controller;
-
-    setStatus("loading");
-    setErrorMessage(null);
-    setLiveAnnouncement("Menganalisis citra dengan ResNet-18 dan MobileNetV2.");
-
-    try {
-      const response = await postPredict(selectedInput.file, controller.signal);
-      if (requestIdRef.current !== localReqId) return;
-
-      setPrediction(response);
-      setStatus("success");
-      setResultVersion((v) => v + 1);
-      setSelectedInput((prev) =>
-        prev
-          ? {
-              ...prev,
-              width: response.image.width,
-              height: response.image.height,
-            }
-          : prev,
-      );
-
-      const rn = response.models.ResNet18.predicted_class;
-      const mn = response.models.MobileNetV2.predicted_class;
-      setLiveAnnouncement(
-        response.agreement
-          ? `Analisis selesai. Prediksi sama: ${rn}.`
-          : `Analisis selesai. Prediksi berbeda: ResNet-18 ${rn}, MobileNetV2 ${mn}.`,
-      );
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return;
-      if (requestIdRef.current !== localReqId) return;
-      const msg =
-        err instanceof ApiError || err instanceof Error
-          ? err.message
-          : "Terjadi kesalahan saat menganalisis citra.";
-      setErrorMessage(msg);
-      setStatus("error");
-      setLiveAnnouncement(`Gagal menganalisis citra: ${msg}`);
-    } finally {
-      if (predictAbortRef.current === controller) {
-        predictAbortRef.current = null;
-      }
-    }
-  }, [cancelPending, selectedInput, status]);
+  const analyze = useCallback(() => {
+    if (selectedInput && status !== "loading") void analyzeInput(selectedInput);
+  }, [analyzeInput, selectedInput, status]);
 
   const downloadJson = useCallback(() => {
     if (!prediction || status !== "success" || !selectedInput) return;
     const payload = {
       source: selectedInput.source,
       filename: selectedInput.safeFilename,
+      actual_class: selectedInput.className,
       image: prediction.image,
       agreement: prediction.agreement,
       models: prediction.models,
       disclaimer: prediction.disclaimer,
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: "application/json;charset=utf-8",
-    });
-    const url = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
-    const stem = selectedInput.safeFilename.replace(/\.[^.]+$/, "");
-    anchor.download = `eurosat-prediksi-${stem}.json`;
+    anchor.download = `eurosat-prediksi-${selectedInput.safeFilename.replace(/\.[^.]+$/, "")}.json`;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -237,6 +208,7 @@ export function useClassification() {
     liveAnnouncement,
     selectionVersion,
     resultVersion,
+    download,
     selectFile,
     selectSample,
     clear,

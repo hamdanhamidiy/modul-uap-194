@@ -1,35 +1,32 @@
 import type Lenis from "lenis";
 
-export const EDITORIAL_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-
 let lenisInstance: Lenis | null = null;
 
 export function registerLenis(instance: Lenis | null): void {
   lenisInstance = instance;
 }
 
-export function scrollToTarget(target: string | number | HTMLElement, offset = -72): void {
+export function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+export function scrollToTarget(target: string | number | HTMLElement, offset = 0): void {
   if (typeof window === "undefined") return;
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = prefersReducedMotion();
+  const element = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
+  if (element === null) return;
 
   if (lenisInstance && !reduced) {
-    lenisInstance.scrollTo(target, {
-      offset,
-      duration: 1.05,
-      easing: (t) => 1 - Math.pow(1 - t, 3),
-    });
+    // Jarak jauh tidak dibuat ikut lama, supaya adegan pembuka tidak terasa menahan pengguna.
+    lenisInstance.scrollTo(element, { offset, duration: 1.15, easing: (t) => 1 - Math.pow(1 - t, 4) });
     return;
   }
 
-  if (typeof target === "number") {
-    window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" });
-    return;
-  }
-
-  const element = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
-  if (!element) return;
-  element.scrollIntoView({
-    behavior: reduced ? "auto" : "smooth",
-    block: "start",
-  });
+  const top = typeof element === "number" ? element : element.getBoundingClientRect().top + window.scrollY + offset;
+  window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
 }
+
+export const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
+
+/** Posisi value di antara from dan to, dijepit ke 0..1. */
+export const progress = (value: number, from: number, to: number): number => clamp01((value - from) / (to - from));

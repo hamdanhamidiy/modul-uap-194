@@ -1,0 +1,102 @@
+.map {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  margin-top: clamp(24px, 3vw, 40px);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 3px 12px;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 560;
+}
+
+.strip {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: block;
+  width: 100%;
+}
+
+.count {
+  font-size: 15px;
+  color: var(--slate);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@media (min-width: 900px) {
+  .map {
+    gap: 5px;
+  }
+
+  .row {
+    grid-template-columns: 172px minmax(0, 1fr) 72px;
+    gap: 16px;
+  }
+
+  .strip {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .count {
+    grid-column: 3;
+  }
+}
+
+.tip {
+  position: absolute;
+  z-index: 5;
+  width: max-content;
+  max-width: 252px;
+  border-radius: 10px;
+  padding: 11px 14px 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 15px;
+  line-height: 1.35;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+}
+
+.tip[data-flip="true"] {
+  transform: translate(-50%, 28px);
+}
+
+.tipRow {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: 8px;
+  margin-top: 8px;
+}
+
+.tipRow strong {
+  font-weight: 640;
+}
+
+.tipModel {
+  grid-column: 2;
+  color: var(--fog);
+  font-size: 14px;
+}

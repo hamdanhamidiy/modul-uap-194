@@ -1,12 +1,32 @@
 import * as ort from "onnxruntime-web/wasm";
-import type { ModelName, ModelPrediction, PredictionResponse } from "./types";
+import type { LoadProgress, ModelName, ModelPrediction, PredictionResponse } from "./types";
 import { ApiError } from "./api";
 const NAMES: ModelName[] = ["ResNet18", "MobileNetV2"];
 const SIZE = 160;
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = "/ort/";
-type Manifest = {classes: string[]; image_size: number};
+type Manifest = {classes: string[]; image_size: number; models: Record<ModelName,{size_bytes: number}>};
+type ProgressListener = (progress: LoadProgress) => void;
+const listeners = new Set<ProgressListener>();
 let loading: Promise<{manifest: Manifest; sessions: ort.InferenceSession[]}> | undefined;
+// Bobot dibaca bertahap supaya antarmuka bisa menampilkan kemajuan unduhan yang sebenarnya.
+async function downloadModel(model: ModelName, total: number): Promise<Uint8Array> {
+  const response = await fetch("/eurosat/" + model + ".onnx");
+  if (!response.ok || !response.body) throw new Error("Bobot model tidak dapat diunduh.");
+  const bytes = new Uint8Array(total);
+  const reader = response.body.getReader();
+  let loaded = 0;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    if (loaded + value.length > total) throw new Error("Ukuran bobot model tidak sesuai.");
+    bytes.set(value, loaded);
+    loaded += value.length;
+    for (const listener of listeners) listener({model, loaded, total});
+  }
+  if (loaded !== total) throw new Error("Unduhan bobot model terputus.");
+  return bytes;
+}
 function loadModels() {
   if (!loading) {
     loading = (async () => {
@@ -14,9 +34,10 @@ function loadModels() {
       if (!response.ok) throw new Error("Manifest model tidak tersedia.");
       const manifest = await response.json() as Manifest;
       if (manifest.image_size !== SIZE || manifest.classes.length !== 10) throw new Error("Konfigurasi model tidak sesuai.");
+      const weights = await Promise.all(NAMES.map(name => downloadModel(name, manifest.models[name].size_bytes)));
       const sessions: ort.InferenceSession[] = [];
       try {
-        for (const name of NAMES) sessions.push(await ort.InferenceSession.create("/eurosat/" + name + ".onnx", {executionProviders:["wasm"]}));
+        for (const bytes of weights) sessions.push(await ort.InferenceSession.create(bytes, {executionProviders:["wasm"]}));
         return {manifest,sessions};
       } catch(e) { for (const session of sessions) await session.release(); throw e; }
     })().catch(e => { loading = undefined; throw e; });
@@ -83,7 +104,7 @@ function dimensions(bytes: Uint8Array) {
   throw new ApiError("Gunakan citra JPG atau PNG asli.",415);
 }
 let queue: Promise<unknown> = Promise.resolve();
-export async function predictInBrowser(file: File, signal?: AbortSignal): Promise<PredictionResponse> {
+export async function predictInBrowser(file: File, signal?: AbortSignal, onProgress?: ProgressListener): Promise<PredictionResponse> {
   if(file.size===0||file.size>5*1024*1024) throw new ApiError("Ukuran gambar harus 1 byte hingga 5 MiB.",413);
   const check=()=>signal?.throwIfAborted();
   const operation=queue.catch(()=>undefined).then(async()=>{
@@ -101,7 +122,8 @@ export async function predictInBrowser(file: File, signal?: AbortSignal): Promis
       canvas.width=0;canvas.height=0;
     } finally {bitmap.close();}
     check();
-    const {manifest,sessions}=await loadModels();
+    if(onProgress) listeners.add(onProgress);
+    const {manifest,sessions}=await loadModels().finally(()=>{ if(onProgress) listeners.delete(onProgress); });
     check();
     const start=performance.now();
     const models={} as Record<ModelName,ModelPrediction>;

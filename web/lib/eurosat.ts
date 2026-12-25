@@ -7,72 +7,86 @@ export const MODEL_DISPLAY_NAME: Record<ModelName, string> = {
   MobileNetV2: "MobileNetV2",
 };
 
-export const CLASS_LABELS_ID: Record<string, string> = {
-  AnnualCrop: "Pertanian semusim",
-  Forest: "Hutan",
-  HerbaceousVegetation: "Vegetasi herba",
-  Highway: "Jalan raya",
-  Industrial: "Kawasan industri",
-  Pasture: "Padang rumput",
-  PermanentCrop: "Pertanian tahunan",
-  Residential: "Permukiman",
-  River: "Sungai",
-  SeaLake: "Laut / danau",
-};
+export interface LandClass {
+  /** Nama kelas persis seperti keluaran model. */
+  id: string;
+  label: string;
+  /** Nama pendek untuk ruang sempit seperti matriks di layar ponsel. */
+  short: string;
+  /** Ciri yang bisa dikenali mata dari orbit. */
+  cue: string;
+}
 
-export const FALLBACK_SAMPLES: SampleItem[] = [
-  {
-    id: "forest",
-    label: "Hutan",
-    accessible_name: "Contoh EuroSAT: Hutan",
-    filename: "Forest_241.jpg",
-    url: "/eurosat/Forest_241.jpg",
-    width: 64,
-    height: 64,
-    size_bytes: 2527,
-    mime_type: "image/jpeg",
-  },
-  {
-    id: "residential",
-    label: "Permukiman",
-    accessible_name: "Contoh EuroSAT: Permukiman",
-    filename: "Residential_2870.jpg",
-    url: "/eurosat/Residential_2870.jpg",
-    width: 64,
-    height: 64,
-    size_bytes: 3988,
-    mime_type: "image/jpeg",
-  },
-  {
-    id: "sealake",
-    label: "Laut / danau",
-    accessible_name: "Contoh EuroSAT: Laut / danau",
-    filename: "SeaLake_95.jpg",
-    url: "/eurosat/SeaLake_95.jpg",
-    width: 64,
-    height: 64,
-    size_bytes: 1534,
-    mime_type: "image/jpeg",
-  },
+export const LAND_CLASSES: LandClass[] = [
+  { id: "AnnualCrop", label: "Pertanian semusim", short: "Semusim", cue: "Petak bersudut tegas, warnanya berganti tiap musim tanam." },
+  { id: "Forest", label: "Hutan", short: "Hutan", cue: "Hijau gelap merata, nyaris tanpa garis lurus." },
+  { id: "HerbaceousVegetation", label: "Vegetasi herba", short: "Herba", cue: "Semak dan rumput liar dengan tekstur tak beraturan." },
+  { id: "Highway", label: "Jalan raya", short: "Jalan", cue: "Pita terang yang lebarnya tetap dari ujung ke ujung." },
+  { id: "Industrial", label: "Kawasan industri", short: "Industri", cue: "Atap besar dan terang yang berjajar rapat." },
+  { id: "Pasture", label: "Padang rumput", short: "Rumput", cue: "Hijau rata yang disekat pagar tanaman." },
+  { id: "PermanentCrop", label: "Pertanian tahunan", short: "Tahunan", cue: "Kebun buah dan anggur di atas tanah terbuka." },
+  { id: "Residential", label: "Permukiman", short: "Mukim", cue: "Bintik atap kecil di sela jaringan jalan." },
+  { id: "River", label: "Sungai", short: "Sungai", cue: "Pita gelap berkelok yang lebarnya berubah." },
+  { id: "SeaLake", label: "Laut / danau", short: "Laut", cue: "Satu warna air yang hampir polos." },
 ];
 
-export const SAMPLE_ACCENTS: Record<string, { border: string; badgeBg: string; badgeText: string }> = {
-  forest: {
-    border: "border-[#1F5C3F]/30",
-    badgeBg: "bg-[#E9F3ED]",
-    badgeText: "text-[#1F5C3F]",
-  },
-  residential: {
-    border: "border-[#8C5332]/30",
-    badgeBg: "bg-[#F6EDE7]",
-    badgeText: "text-[#8C5332]",
-  },
-  sealake: {
-    border: "border-[#1B5E78]/30",
-    badgeBg: "bg-[#E7F1F5]",
-    badgeText: "text-[#1B5E78]",
-  },
-};
+export const CLASS_LABELS_ID: Record<string, string> = Object.fromEntries(
+  LAND_CLASSES.map(({ id, label }) => [id, label]),
+);
+
+const SHORT_LABELS: Record<string, string> = Object.fromEntries(LAND_CLASSES.map(({ id, short }) => [id, short]));
+
+export function getShortGloss(className: string): string {
+  return SHORT_LABELS[className] ?? className;
+}
+
+/** Warna kelas didefinisikan sekali di globals.css. */
+export function classColor(className: string): string {
+  return `var(--c-${className}, var(--slate))`;
+}
+
+/** Blok diorama untuk satu kelas. */
+export function classTile(className: string, width: 480 | 960 = 480): string {
+  return `/tiles/${className}-${width}.webp`;
+}
+
+/**
+ * Daftar awal sampel supaya halaman langsung terisi sebelum samples.json selesai dimuat.
+ * Sumber utamanya tetap SAMPLES di tools/export_browser.py.
+ */
+const INITIAL_SAMPLES: Array<[id: string, filename: string, bytes: number, group: "kelas" | "sulit"]> = [
+  ["annualcrop", "AnnualCrop_1401.jpg", 3309, "kelas"],
+  ["forest", "Forest_529.jpg", 2845, "kelas"],
+  ["herbaceousvegetation", "HerbaceousVegetation_691.jpg", 3204, "kelas"],
+  ["highway", "Highway_777.jpg", 3947, "kelas"],
+  ["industrial", "Industrial_2042.jpg", 4752, "kelas"],
+  ["pasture", "Pasture_1772.jpg", 2686, "kelas"],
+  ["permanentcrop", "PermanentCrop_2430.jpg", 4131, "kelas"],
+  ["residential", "Residential_1764.jpg", 4948, "kelas"],
+  ["river", "River_1710.jpg", 3648, "kelas"],
+  ["sealake", "SeaLake_2767.jpg", 1805, "kelas"],
+  ["river-sulit", "River_1763.jpg", 3318, "sulit"],
+  ["highway-sulit", "Highway_92.jpg", 3555, "sulit"],
+];
+
+export const FALLBACK_SAMPLES: SampleItem[] = INITIAL_SAMPLES.map(([id, filename, size_bytes, group]) => {
+  const class_name = filename.split("_")[0]!;
+  const label = CLASS_LABELS_ID[class_name] ?? class_name;
+  return {
+    id,
+    label,
+    class_name,
+    group,
+    split: "test",
+    accessible_name: `Contoh EuroSAT: ${label}`,
+    filename,
+    url: `/eurosat/${filename}`,
+    width: 64,
+    height: 64,
+    size_bytes,
+    mime_type: "image/jpeg",
+  };
+});
 
 const percentFormatter = new Intl.NumberFormat("id-ID", {
   style: "percent",

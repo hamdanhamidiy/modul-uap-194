@@ -1,0 +1,468 @@
+.score {
+  margin-top: 6px;
+  font-size: clamp(58px, 8.6vw, 128px);
+  font-stretch: 114%;
+  font-weight: 640;
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Skala penuh 0–100% supaya selisih kecil tidak dibesar-besarkan. */
+.bar {
+  height: 14px;
+  margin-top: 20px;
+  background: var(--mist);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: left;
+}
+
+.bar span[data-hatched="true"] {
+  background: repeating-linear-gradient(115deg, var(--ink) 0 5px, #8aa3b7 5px 9px);
+}
+
+.panel {
+  margin-top: 32px;
+}
+
+/* ---------- matriks ---------- */
+
+.matrix {
+  display: grid;
+  grid-template-columns: 78px repeat(10, minmax(0, 1fr));
+  gap: 2px;
+  font-size: clamp(11px, 1.05vw, 14px);
+  font-variant-numeric: tabular-nums;
+}
+
+.corner {
+  align-self: end;
+  padding-bottom: 6px;
+  color: var(--slate);
+}
+
+.head {
+  display: grid;
+  height: 26px;
+  place-items: center;
+  font-size: 15px;
+}
+
+.head > :global(.swatch) {
+  transition: transform 0.25s var(--glide);
+}
+
+.head[data-on="true"] > :global(.swatch) {
+  transform: scale(1.7);
+}
+
+.rowName {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  padding-right: 6px;
+  color: var(--slate);
+  white-space: nowrap;
+}
+
+.rowName[data-on="true"] {
+  color: var(--ink);
+  font-weight: 640;
+}
+
+.cell {
+  display: grid;
+  aspect-ratio: 1;
+  min-height: 24px;
+  place-items: center;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--c) var(--s), white);
+  color: var(--ink);
+}
+
+.cell[data-zero="true"] {
+  background: var(--mist);
+}
+
+.cell[aria-selected="true"] {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--ink);
+  outline-offset: 0;
+}
+
+@media (min-width: 1024px) {
+  .matrix {
+    grid-template-columns: 156px repeat(10, minmax(0, 1fr));
+  }
+}
+
+/* ---------- skor per kelas ---------- */
+
+.dumbbells {
+  position: relative;
+  margin-top: 30px;
+  padding-top: 30px;
+}
+
+.axis {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+.axis span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+}
+
+.axis i {
+  position: absolute;
+  color: var(--slate);
+  font-size: 14px;
+  font-style: normal;
+  transform: translateX(-50%);
+}
+
+/* Label ujung tetap di dalam bidang grafik. */
+.axis span:first-child i {
+  transform: none;
+}
+
+.axis span:last-child i {
+  transform: translateX(-100%);
+}
+
+.axis span::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 26px;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+}
+
+.dumbbell {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 16px;
+  padding: 8px 0 10px;
+}
+
+.dumbbellName {
+  justify-self: start;
+  padding-right: 8px;
+  background: var(--paper);
+  font-size: 16px;
+  font-weight: 560;
+}
+
+.rail {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: block;
+  height: 20px;
+}
+
+.span {
+  position: absolute;
+  top: 7px;
+  height: 6px;
+  background: var(--c);
+}
+
+.markFull,
+.markOpen {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.markOpen {
+  border: 3px solid var(--ink);
+  background: var(--paper);
+}
+
+.rail .markFull,
+.rail .markOpen {
+  position: absolute;
+  top: 3px;
+  box-shadow: 0 0 0 2px var(--paper);
+  transform: translateX(-50%);
+}
+
+.pairValue {
+  display: flex;
+  gap: 14px;
+  padding-left: 8px;
+  background: var(--paper);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 900px) {
+  .axis {
+    left: 188px;
+    right: 168px;
+  }
+
+  .dumbbell {
+    grid-template-columns: 172px minmax(0, 1fr) 152px;
+    padding: 7px 0;
+  }
+
+  .rail {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .pairValue {
+    justify-content: flex-end;
+  }
+}
+
+.details {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.details summary {
+  display: inline-flex;
+  min-height: 56px;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  cursor: pointer;
+}
+
+.scores {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scores th,
+.scores td {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 12px;
+  text-align: right;
+}
+
+.scores th {
+  font-weight: 600;
+}
+
+.scores tr > th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+/* ---------- kurva ---------- */
+
+.plot {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  overflow: visible;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.plot text {
+  fill: var(--slate);
+  font-size: 13px;
+}
+
+.plot text[data-on="true"] {
+  fill: var(--ink);
+  font-weight: 640;
+}
+
+.grid {
+  stroke: var(--line);
+}
+
+.divide {
+  stroke: var(--slate);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.hair {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.lineVal,
+.lineTrain {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lineVal {
+  stroke: var(--ink);
+}
+
+.lineTrain {
+  stroke: #7f9ab0;
+}
+
+.dotVal,
+.dotTrain {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.dotTrain {
+  fill: #7f9ab0;
+}
+
+.keyVal,
+.keyTrain {
+  display: inline-block;
+  width: 22px;
+  height: 3px;
+  background: var(--ink);
+}
+
+.keyTrain {
+  background: #7f9ab0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lineVal,
+  .lineTrain {
+    stroke-dasharray: 1;
+    animation: draw 1s var(--glide);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* ---------- protokol ---------- */
+
+.split {
+  display: flex;
+  gap: 4px;
+  height: 56px;
+  margin-top: 28px;
+}
+
+.split > span {
+  flex-basis: 0;
+}
+
+.part {
+  --part: #b9cddb;
+}
+
+.part[data-part="val"] {
+  --part: #6d8ba3;
+}
+
+.part[data-part="test"] {
+  --part: var(--ink);
+}
+
+.split > span,
+.splitKey {
+  background: var(--part);
+}
+
+.splitKey {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  margin-right: 8px;
+}
+
+.splitLabels {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 4px 14px;
+  margin-top: 14px;
+}
+
+@media (min-width: 1024px) {
+  .splitLabels {
+    grid-template-columns: 70fr 15fr 15fr;
+  }
+}
+
+.facts {
+  display: grid;
+  gap: 0 48px;
+  margin-top: 36px;
+}
+
+.facts > div {
+  display: grid;
+  gap: 2px;
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+
+.facts dt {
+  color: var(--slate);
+  font-size: 15px;
+}
+
+.facts dd {
+  font-size: 17px;
+  font-weight: 560;
+}
+
+@media (min-width: 768px) {
+  .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---------- dialog grafik asli ---------- */
+
+.dialog {
+  width: min(1040px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  overflow: auto;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(7 30 51 / 0.72);
+}

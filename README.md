@@ -12,16 +12,16 @@ Citra satelit membantu mengenali tutupan lahan. Pada potongan citra kecil, dua o
 
 ### Cara mencoba
 
-1. Buka [Klasifikasi](https://eurosat-studio.vercel.app/#klasifikasi). Pilih sampel Hutan, Permukiman, atau Laut/danau. Bisa juga menggunakan satu berkas JPG atau PNG hingga 5 MB.
-2. Klik **Analisis citra**. Pada penggunaan pertama, browser mengunduh sekitar 54 MB bobot model serta komponen WebAssembly. Waktu tunggu bergantung pada koneksi dan perangkat.
-3. Bandingkan kelas teratas, probabilitas, dan kesepakatan model. Buka **Lihat semua kelas** atau unduh hasil dalam format JSON.
-4. Buka [Evaluasi](https://eurosat-studio.vercel.app/#evaluasi) untuk melihat kurva pelatihan, matriks kebingungan, metrik per kelas, serta CSV hasil eksperimen.
+1. Buka [Klasifikasi](https://eurosat-studio.vercel.app/#klasifikasi). Pilih salah satu dari 12 petak data uji: satu untuk setiap kelas, ditambah dua petak sulit yang membuat kedua model berbeda pendapat. Bisa juga menggunakan satu berkas JPG atau PNG hingga 5 MB.
+2. Klik **Analisis citra**. Pada penggunaan pertama, browser mengunduh sekitar 54 MB bobot model serta komponen WebAssembly, dan kemajuannya tampil per model. Setelah itu, sampel yang dipilih langsung dianalisis.
+3. Bandingkan kelas teratas, probabilitas, dan kesesuaiannya dengan label asli. Buka **Lihat semua kelas** atau **Unduh hasil JSON**.
+4. Buka [Evaluasi](https://eurosat-studio.vercel.app/#evaluasi) untuk melihat peta 4.050 tebakan, matriks kekeliruan, skor per kelas, kurva pelatihan, protokol, serta CSV hasil eksperimen.
 
-> Setiap model memberi satu prediksi untuk keseluruhan citra. Penanda pada lanskap interaktif dibuat manual untuk ilustrasi. Skor *softmax* menunjukkan probabilitas keluaran model untuk satu masukan. Akurasi uji dihitung dari seluruh data uji.
+> Setiap model memberi satu prediksi untuk keseluruhan citra. Diorama di halaman adalah ilustrasi, bukan data EuroSAT dan bukan hasil prediksi. Skor *softmax* menunjukkan probabilitas keluaran model untuk satu masukan. Akurasi uji dihitung dari seluruh data uji.
 
 ## Dataset dan pembagian data
 
-[EuroSAT RGB — Helber dkk.](https://github.com/phelber/EuroSAT) berisi **27.000 citra RGB berukuran 64 × 64 piksel** dalam 10 kelas. Notebook mengunduh data melalui [Torchvision EuroSAT](https://docs.pytorch.org/vision/main/generated/torchvision.datasets.EuroSAT.html). Repositori menyimpan sampel dan [manifest pembagian data](results/split_manifest_seed42.csv) berisi jalur, label, SHA-256, dan subset setiap citra.
+[EuroSAT RGB — Helber dkk.](https://github.com/phelber/EuroSAT) berisi **27.000 citra RGB berukuran 64 × 64 piksel** dalam 10 kelas. Notebook mengunduh data melalui [Torchvision EuroSAT](https://docs.pytorch.org/vision/main/generated/torchvision.datasets.EuroSAT.html). Repositori menyimpan [12 sampel dari subset uji](assets/samples/) dan [manifest pembagian data](results/split_manifest_seed42.csv) berisi jalur, label, SHA-256, dan subset setiap citra.
 
 Kelas sesuai urutan keluaran model adalah `AnnualCrop`, `Forest`, `HerbaceousVegetation`, `Highway`, `Industrial`, `Pasture`, `PermanentCrop`, `Residential`, `River`, dan `SeaLake`.
 
@@ -60,7 +60,7 @@ ResNet-18 menghasilkan **15 prediksi benar lebih banyak**. Selisih akurasi sebes
 - **Sungai → jalan raya.** Dari 375 citra sungai, ResNet-18 salah mengklasifikasikan 8 sebagai jalan raya (2,13%), sedangkan MobileNetV2 melakukan kesalahan yang sama pada 22 citra (5,87%).
 - **Pertanian semusim → pertanian tahunan.** Dari 450 citra pertanian semusim, kesalahan ini terjadi 20 kali pada ResNet-18 dan 10 kali pada MobileNetV2. Pilihan model dapat bergantung pada kelas yang diprioritaskan.
 
-Pengujian memakai satu seed. Selisih ini belum diuji signifikansinya dan belum menunjukkan kemampuan generalisasi pada wilayah atau sensor lain. Pengujian kesesuaian ekspor ONNX mencakup tiga sampel per model. Evaluasi penuh 4.050 citra melalui browser belum dilakukan.
+Pengujian memakai satu seed. Selisih ini belum diuji signifikansinya dan belum menunjukkan kemampuan generalisasi pada wilayah atau sensor lain. Pengujian kesesuaian ekspor ONNX mencakup dua belas sampel per model. Evaluasi penuh 4.050 citra melalui browser belum dilakukan.
 
 | Artefak | ResNet-18 | MobileNetV2 |
 |---|---|---|
@@ -77,7 +77,7 @@ Pengujian memakai satu seed. Selisih ini belum diuji signifikansinya dan belum m
 | Tahap | Proses |
 |---|---|
 | Pelatihan | Notebook menghasilkan checkpoint PyTorch, prediksi uji, dan metrik. |
-| Build | [Skrip persiapan](web/scripts/prepare-browser.sh) menjalankan [eksportir Python](tools/export_browser.py), membaca bobot dari [potongan checkpoint](models/chunks/), mengekspor ONNX FP32, memeriksa prediksi sampel, dan menyiapkan aset web. |
+| Build | [Skrip persiapan](web/scripts/prepare-browser.sh) menjalankan [eksportir Python](tools/export_browser.py), membaca bobot dari [potongan checkpoint](models/chunks/), mengekspor ONNX FP32, memeriksa SHA-256 dan prediksi sampel, meringkas prediksi seluruh citra uji, dan menyiapkan aset web. |
 | Distribusi | Vercel menyajikan aplikasi Next.js, model, sampel, data evaluasi, serta berkas runtime. |
 | Analisis | [Kode browser](web/lib/browser-inference.ts) melakukan praproses RGB, inferensi kedua model dengan WebAssembly, dan perhitungan probabilitas pada perangkat pengguna. Citra masukan tidak dikirim ke server inferensi. |
 
@@ -123,6 +123,33 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
+## Tampilan dan aset visual
+
+Halaman dibuka dengan diorama 5 × 3 petak. Saat digulir, kamera naik sampai tegak lurus di atasnya, lalu gambar direkam menjadi piksel 10 meter sehingga setiap petak menjadi 64 × 64 piksel seperti citra EuroSAT. Tiga aturan menjaga tampilannya konsisten:
+
+- Warna jenuh hanya dipakai untuk sepuluh kelas. Antarmuka lainnya netral.
+- Huruf piksel hanya dipakai untuk hal yang dihasilkan satelit atau model.
+- Gerak menunjukkan perubahan ketinggian, resolusi, urutan data, atau hasil. Pengunjung yang mematikan animasi mendapat versi diam.
+
+| Bagian | Berkas |
+|---|---|
+| Warna, huruf, tombol | [globals.css](web/app/globals.css) |
+| Adegan pembuka (Three.js) | [ascent/](web/components/ascent/) |
+| Peta tebakan dan grafik | [evaluation/](web/components/evaluation/) |
+| Sumber diorama (Blender) | [tools/diorama/](tools/diorama/) |
+
+Sepuluh blok kelas dan papan pembuka adalah ilustrasi orisinal yang dimodelkan lewat skrip Python dan dirender dengan Blender. Untuk membuatnya ulang, gunakan Python 3.13:
+
+```bash
+python -m pip install bpy==5.3.1 cairocffi numpy pillow
+cd tools/diorama
+python render_tiles.py                 # web/public/tiles
+python bake_board.py /tmp/papan        # cahaya dan permukaan papan pembuka
+python pack_board.py /tmp/papan        # web/public/diorama
+```
+
+Huruf yang dipakai adalah turunan [Mona Sans](https://github.com/github/mona-sans) dan [Handjet](https://github.com/rosettatype/Handjet) dengan lisensi SIL OFL 1.1. Berkas lisensinya ada di [web/app/fonts/](web/app/fonts/).
+
 ## Pemeliharaan hasil
 
-Jika checkpoint atau data uji berubah, perbarui [hasil eksperimen](results/) dan jalankan build ulang. Matriks interaktif saat ini menggunakan angka agregat yang tersimpan di [EvaluationSection.tsx](web/components/evaluation/EvaluationSection.tsx). Hitung ulang matriks tersebut dari kedua CSV prediksi sebelum menerbitkan eksperimen baru agar grafik web dan laporan tetap konsisten.
+Jika checkpoint atau data uji berubah, perbarui [hasil eksperimen](results/) dan jalankan build ulang. Matriks, peta tebakan, dan jawaban pembanding pada sampel dihitung dari kedua CSV prediksi saat build, jadi tidak ada angka yang perlu disalin manual ke kode web. Daftar sampel diatur di `SAMPLES` pada [export_browser.py](tools/export_browser.py).

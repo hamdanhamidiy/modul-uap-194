@@ -1,0 +1,292 @@
+.wrap {
+  position: relative;
+  height: calc(100lvh + 250vh);
+  background: var(--haze);
+}
+
+/* --fx, --fy: pusat papan di layar. --span: tinggi pandang kamera dalam unit diorama.
+   Ketiganya dibaca world.ts, jadi poster dan versi 3D selalu berimpit. */
+.stage {
+  --fx: 0.6;
+  --fy: 0.665;
+  --span: 290;
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: hidden;
+  background: var(--haze);
+  touch-action: pan-y;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.wrap[data-mode="live"] .canvas {
+  opacity: 1;
+}
+
+/* Poster memuat 400 × 300 unit diorama. */
+.poster {
+  position: absolute;
+  left: calc(var(--fx) * 100%);
+  top: calc(var(--fy) * 100%);
+  display: none;
+  width: calc(100lvh * 400 / var(--span));
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -50%);
+}
+
+.hero {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  padding-top: clamp(92px, 13.5svh, 132px);
+}
+
+.title {
+  font-size: min(6.9vw, 108px);
+  letter-spacing: -0.042em;
+  line-height: 0.98;
+  word-spacing: 0.04em;
+}
+
+.lead {
+  max-width: 31em;
+  margin-top: clamp(16px, 2.4svh, 24px);
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: 1.5;
+}
+
+.scan {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scan::before {
+  content: "";
+  position: absolute;
+  inset: -3px 0 auto;
+  height: 3px;
+  background: #fff;
+  box-shadow:
+    0 0 22px 5px rgb(255 255 255 / 0.65),
+    0 0 90px 26px rgb(190 226 255 / 0.34);
+}
+
+.label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  padding: 7px 12px;
+  background: var(--paper);
+  box-shadow: 0 4px 0 #9db8cb;
+  font-size: 15px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+.panel {
+  position: absolute;
+  left: clamp(16px, 4.4vw, 60px);
+  bottom: calc(100lvh - 100svh + clamp(16px, 4svh, 44px));
+  z-index: 3;
+  width: min(440px, calc(100% - 32px));
+  border-radius: 18px;
+  padding: 22px 24px 24px;
+  background: var(--ink);
+  color: var(--paper);
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.35s,
+    transform 0.5s var(--glide);
+  pointer-events: none;
+}
+
+.panel[data-on="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+.readout {
+  display: block;
+  font-size: clamp(40px, 4vw, 56px);
+}
+
+.caption {
+  display: block;
+  margin-top: 12px;
+  color: #d6e4ee;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.note {
+  position: absolute;
+  right: clamp(20px, 4.4vw, 60px);
+  bottom: calc(100lvh - 100svh + 16px);
+  z-index: 1;
+  color: var(--slate);
+  font-size: 13px;
+}
+
+.panel[data-on="true"] ~ .note {
+  opacity: 0;
+}
+
+.still {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .stage {
+    --fx: 0.54;
+    --fy: 0.7;
+    --span: 380;
+  }
+
+  .title {
+    font-size: clamp(48px, 9.4vw, 92px);
+  }
+}
+
+@media (max-width: 767px) {
+  .wrap {
+    height: calc(100lvh + 215vh);
+  }
+
+  .stage {
+    --fx: 0.5;
+    --fy: 0.735;
+    --span: 500;
+  }
+
+  .hero {
+    padding-top: clamp(80px, 11svh, 104px);
+  }
+
+  .title {
+    font-size: clamp(44px, 13.6vw, 68px);
+  }
+
+  .panel {
+    padding: 18px 20px 20px;
+  }
+
+  .caption {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+
+  .note {
+    left: 20px;
+    right: auto;
+  }
+}
+
+/* Layar pendek (HP mendatar): judul dan papan berdampingan. */
+@media (max-height: 560px) and (min-width: 640px) {
+  .stage {
+    --fx: 0.74;
+    --fy: 0.62;
+    --span: 330;
+  }
+
+  .hero {
+    padding-top: 76px;
+  }
+
+  .title {
+    font-size: 44px;
+  }
+
+  .lead {
+    max-width: 24em;
+    font-size: 16px;
+  }
+}
+
+.wrap[data-mode="static"] {
+  height: auto;
+}
+
+.wrap[data-mode="static"] .stage {
+  position: relative;
+}
+
+.wrap[data-mode="static"] .canvas,
+.wrap[data-mode="static"] .panel,
+.wrap[data-mode="static"] .scan {
+  display: none;
+}
+
+.wrap[data-mode="static"] .poster,
+.wrap[data-mode="static"] .still {
+  display: block;
+}
+
+.still {
+  background: var(--ink);
+  color: var(--paper);
+  padding-block: clamp(40px, 7vw, 96px);
+}
+
+.still figure {
+  display: grid;
+  gap: 28px;
+}
+
+.still img {
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+@media (min-width: 900px) {
+  .still figure {
+    grid-template-columns: 1.7fr 1fr;
+    align-items: end;
+    gap: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrap {
+    height: auto;
+  }
+
+  .stage {
+    position: relative;
+  }
+
+  .canvas,
+  .panel,
+  .scan {
+    display: none;
+  }
+
+  .poster,
+  .still {
+    display: block;
+  }
+}

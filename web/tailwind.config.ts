@@ -10,33 +10,20 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#FAFAFA",
-        subtle: "#F3F4F6",
-        surface: "#FFFFFF",
-        ink: "#111111",
-        secondary: "#737373",
-        border: "#E8E8E8",
-        accent: {
-          DEFAULT: "#2563EB",
-          hover: "#1D4ED8",
-          dark: "#60A5FA",
-        },
-        obsidian: {
-          DEFAULT: "#101114",
-          surface: "#17191E",
-          border: "#262932",
-          muted: "#A1A1AA",
-        },
+        haze: "var(--haze)",
+        mist: "var(--mist)",
+        paper: "var(--paper)",
+        ink: { DEFAULT: "var(--ink)", raised: "var(--ink-raised)", deep: "var(--ink-deep)" },
+        slate: "var(--slate)",
+        fog: "var(--fog)",
+        line: "var(--line)",
       },
       fontFamily: {
-        sans: ["var(--font-geist-sans)", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["var(--font-geist-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
-      },
-      maxWidth: {
-        editorial: "1400px",
+        sans: ["var(--font-sans)", "system-ui", "-apple-system", "sans-serif"],
+        pixel: ["var(--font-pixel)", "ui-monospace", "monospace"],
       },
       transitionTimingFunction: {
-        editorial: "cubic-bezier(0.22, 1, 0.36, 1)",
+        glide: "cubic-bezier(0.2, 0.76, 0.2, 1)",
       },
     },
   },

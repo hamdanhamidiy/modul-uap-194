@@ -2,20 +2,267 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+  Aturan visual EuroSAT Studio
+  1. Warna jenuh hanya dipakai untuk sepuluh kelas tutupan lahan. Antarmuka selalu netral.
+  2. Huruf piksel (.px) hanya dipakai untuk hal yang dihasilkan satelit atau model.
+  3. Gerak menunjukkan perubahan: ketinggian, resolusi, urutan data, hasil.
+*/
 :root {
-  --bg-canvas: #fafafa;
-  --bg-subtle: #f3f4f6;
-  --ink-primary: #111111;
-  --ink-secondary: #737373;
-  --accent-primary: #2563eb;
-  --border-subtle: #e8e8e8;
-  --bg-dark: #101114;
+  --haze: #d3e1ea;
+  --mist: #eef4f7;
+  --paper: #ffffff;
+  --ink: #0c2b45;
+  --ink-raised: #143a5a;
+  --ink-deep: #071e33;
+  --slate: #47617a;
+  --fog: #a9c2d4;
+  --line: #c3d3de;
+  --glide: cubic-bezier(0.2, 0.76, 0.2, 1);
+  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+
+  --c-AnnualCrop: #f5c242;
+  --c-Forest: #23704a;
+  --c-HerbaceousVegetation: #86b65c;
+  --c-Highway: #d9457f;
+  --c-Industrial: #8f6bc9;
+  --c-Pasture: #c5d86d;
+  --c-PermanentCrop: #f0982c;
+  --c-Residential: #d63d2e;
+  --c-River: #3e9be9;
+  --c-SeaLake: #1c4fa0;
 }
 
-html {
-  background-color: #fafafa;
-  color: #111111;
-  scroll-padding-top: 84px;
+@layer base {
+  html {
+    background-color: var(--haze);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: var(--paper);
+    font-stretch: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2 {
+    font-stretch: 114%;
+    font-weight: 640;
+    letter-spacing: -0.038em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+
+  h3 {
+    font-stretch: 108%;
+    font-weight: 620;
+    letter-spacing: -0.022em;
+    line-height: 1.15;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--ink);
+    color: var(--paper);
+  }
+
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@layer components {
+  .shell {
+    width: 100%;
+    max-width: 1360px;
+    margin-inline: auto;
+    padding-inline: clamp(20px, 4.4vw, 60px);
+  }
+
+  .title {
+    font-size: clamp(34px, 4.7vw, 68px);
+  }
+
+  .px {
+    font-family: var(--font-pixel), ui-monospace, monospace;
+    font-weight: 400;
+    font-stretch: 100%;
+    letter-spacing: 0.005em;
+    line-height: 1;
+  }
+
+  /* Citra 64 × 64 selalu tampil sebagai piksel utuh. */
+  .patch {
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+  }
+
+  .swatch {
+    display: inline-block;
+    width: 0.72em;
+    height: 0.72em;
+    flex: none;
+    border-radius: 2px;
+    background: var(--c);
+  }
+
+  /* Tombol berbentuk blok, serupa petak diorama: terangkat saat disentuh kursor, turun saat ditekan. */
+  .btn {
+    --top: var(--ink);
+    --side: var(--ink-deep);
+    --text: var(--paper);
+    position: relative;
+    display: inline-flex;
+    min-height: 52px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 12px;
+    padding: 0 24px;
+    background: var(--top);
+    box-shadow: 0 5px 0 var(--side);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      transform 0.22s var(--glide),
+      box-shadow 0.22s var(--glide),
+      background-color 0.2s;
+  }
+
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 0 var(--side);
+  }
+
+  .btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 var(--side);
+    transition-duration: 0.06s;
+  }
+
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    transform: none;
+    box-shadow: 0 5px 0 var(--side);
+    cursor: progress;
+    opacity: 0.72;
+  }
+
+  .btn-light {
+    --top: var(--paper);
+    --side: #9db8cb;
+    --text: var(--ink);
+  }
+
+  .btn-small {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 10px;
+    font-size: 15px;
+    box-shadow: 0 4px 0 var(--side);
+  }
+
+  .btn-small:hover {
+    box-shadow: 0 6px 0 var(--side);
+  }
+
+  .link {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
+    text-underline-offset: 6px;
+    transition: text-decoration-color 0.2s;
+  }
+
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* Pilihan tersegmentasi: penanda geser mengikuti pilihan aktif. */
+  .segment {
+    position: relative;
+    display: inline-flex;
+    max-width: 100%;
+    gap: 2px;
+    border-radius: 12px;
+    padding: 4px;
+    background: var(--seg, #e2ecf2);
+  }
+
+  .segment > button {
+    position: relative;
+    z-index: 1;
+    min-height: 40px;
+    flex: 0 0 auto;
+    border-radius: 9px;
+    padding: 0 14px;
+    color: var(--seg-text, var(--slate));
+    font-size: 15px;
+    font-weight: 560;
+    white-space: nowrap;
+    transition: color 0.25s;
+  }
+
+  .segment > button:hover,
+  .segment > button[data-on="true"] {
+    color: var(--seg-on, var(--ink));
+  }
+
+  .segment > .thumb {
+    position: absolute;
+    z-index: 0;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    border-radius: 9px;
+    background: var(--seg-thumb, var(--paper));
+    box-shadow: 0 1px 2px rgb(12 43 69 / 0.16);
+    transition:
+      transform 0.38s var(--glide),
+      width 0.38s var(--glide);
+  }
+
+  .on-ink {
+    --seg: #071e33;
+    --seg-text: var(--fog);
+    --seg-on: var(--ink);
+    --seg-thumb: var(--paper);
+  }
+
+  .on-ink .segment > button:hover:not([data-on="true"]) {
+    color: var(--paper);
+  }
+
+  .scroll-x {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .scroll-x::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 html.lenis,
@@ -31,154 +278,47 @@ html.lenis body {
   overscroll-behavior: contain;
 }
 
-body {
-  background-color: #fafafa;
-  color: #111111;
-  overflow-x: clip;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-}
-
-::selection {
-  background-color: #2563eb;
-  color: #ffffff;
-}
-
-/* Crisp rendering for authentic 64x64 EuroSAT samples without synthetic smoothing */
-.eurosat-sample-pixel {
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-}
-
-/* Subtle optical scan line during real inference */
-@keyframes opticalScan {
+/* Blok jawaban jatuh ke tempatnya saat model selesai menebak. */
+@keyframes drop-in {
   0% {
-    transform: translateY(-100%);
     opacity: 0;
+    transform: translateY(-34px) scale(0.94);
   }
-  15% {
-    opacity: 0.9;
-  }
-  85% {
-    opacity: 0.9;
+  55% {
+    opacity: 1;
+    transform: translateY(4px) scale(1.01);
   }
   100% {
-    transform: translateY(420%);
-    opacity: 0;
+    transform: none;
   }
 }
 
-.animate-optical-scan {
-  animation: opticalScan 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-@keyframes softFadeIn {
+@keyframes reveal {
   from {
     opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translateY(8px);
   }
 }
 
-.animate-soft-fade {
-  animation: softFadeIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .drop-in {
+    animation: drop-in 0.62s var(--glide) both;
+    animation-delay: var(--delay, 0s);
+  }
 
-/* Hide scrollbars cleanly on horizontal galleries while keeping scroll accessible */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+  .reveal {
+    animation: reveal 0.4s var(--glide) both;
+    animation-delay: var(--delay, 0s);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .animate-optical-scan,
-  .animate-soft-fade {
-    animation: none !important;
-  }
 }
-
-summary::-webkit-details-marker {
-  display: none;
-}
-
-/* EuroSAT — orbital atlas */
-:root{--atlas:#153e3c;--sea:#006c65;--paper:#f5f6f0;--glide:cubic-bezier(.2,.76,.2,1)}
-body,main,.bg-canvas{background-color:var(--paper)}
-#beranda{
- isolation:isolate;overflow:clip;color:var(--atlas);
- background:radial-gradient(ellipse at 79% 54%,#bdded8 0%,#dfede6 29%,transparent 57%),linear-gradient(125deg,#faf9f2,#f0f4eb);
- border-bottom:1px solid #153e3c24
-}
-#beranda::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
- background-image:linear-gradient(#17483d12 1px,transparent 1px),linear-gradient(90deg,#17483d12 1px,transparent 1px);
- background-size:clamp(48px,5vw,84px) clamp(48px,5vw,84px);mask-image:linear-gradient(105deg,transparent 28%,black 95%)}
-#hero-headline{color:#112f2f;line-height:1.02;font-size:clamp(46px,7.35vw,106px);letter-spacing:-.073em}
-#hero-headline>span:last-child{font:italic 1.09em/.99 Georgia,"Times New Roman",serif;color:var(--sea);letter-spacing:-.069em;padding:0 .09em .12em 0}
-#beranda p{color:#405d58}
-#beranda p:first-child{display:flex;gap:12px;align-items:center;font-size:11px;letter-spacing:.19em}
-#beranda p:first-child:before{content:"";width:36px;height:2px;background:var(--sea)}
-#beranda button:first-child,#klasifikasi button.bg-accent{background:var(--atlas);color:white}
-#beranda button+button{background:#ffffff70;border-color:#173e3c40;color:var(--atlas)}
-#beranda .z-10>div{position:relative;isolation:isolate}
-#beranda .z-10>div:before,#beranda .z-10>div:after{content:"";position:absolute;pointer-events:none;border-radius:50%;z-index:-1}
-#beranda .z-10>div:before{inset:3%;border:1px solid #125c5c42;outline:1px dashed #125c5c30;outline-offset:clamp(12px,2vw,32px)}
-#beranda .z-10>div:after{inset:3%;background:radial-gradient(circle at 50% 5px,#006c65 0 4px,transparent 5px),radial-gradient(circle at 50% calc(100% - 5px),#006c65 0 4px,transparent 5px);rotate:42deg}
-#land-cover-heading,#klasifikasi h2{color:var(--atlas);letter-spacing:-.06em}
-#land-cover-heading span:last-child{color:var(--sea)}
-#klasifikasi{background:#e5eee9}
-#evaluasi,footer{background-color:#0b2021}
-#evaluasi [role=tab]{transition:background-color .25s,color .25s,box-shadow .25s}
-#evaluasi table{font-variant-numeric:tabular-nums}
-#evaluasi tbody tr:hover{background:#8ce6d611}
-[aria-label="Galeri sampel asli EuroSAT"] button>div:first-child{border-radius:22px}
-[aria-label="Galeri sampel asli EuroSAT"] button>div:first-child>div:first-child{padding:0}
-[aria-label="Galeri sampel asli EuroSAT"] button>div:first-child>div:first-child>div{width:100%;max-height:none;border-radius:0}
-[aria-label="Galeri sampel asli EuroSAT"] img{transition:transform .85s var(--glide)}
-[aria-label="Galeri sampel asli EuroSAT"] button>div:first-child:after{content:"";position:absolute;inset:23%;pointer-events:none;border:1px solid #ffffff85;transition:inset .65s var(--glide),opacity .4s;opacity:0}
-@media(hover:hover){
- [aria-label="Galeri sampel asli EuroSAT"] button:hover>div:first-child:after{inset:13%;opacity:1}
- #beranda button:hover,#klasifikasi button.bg-accent:enabled:hover{background:#00665f;color:white;box-shadow:0 10px 24px #17483d1c}
- #beranda button:hover svg{color:inherit}
-}
-@keyframes orbitTrack{to{rotate:402deg}}
-@keyframes atlasEnter{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
-@keyframes sceneRise{from{translate:0 32px;opacity:.35}to{translate:0 0;opacity:1}}
-@keyframes atlasZoom{from{scale:1}to{scale:1.23}}
-@keyframes readingLine{from{scale:0 1}to{scale:1 1}}
-@media(prefers-reduced-motion:no-preference){
- #beranda .z-10>div:after{animation:orbitTrack 54s linear infinite;will-change:rotate}
- #beranda h1+p{opacity:1!important}
- #beranda h1+p+div{animation:atlasEnter .75s .14s var(--glide) backwards}
- #beranda h1+p+div{animation-delay:.24s}
- #beranda button{transition:translate .36s var(--glide),background-color .28s,color .28s,box-shadow .3s}
- #beranda button:hover{translate:0 -3px}
- #beranda button:active{translate:0 0}
- #klasifikasi ol,#klasifikasi img[alt^="Pratinjau"],#evaluasi table,#evaluasi img{animation:atlasEnter .48s var(--glide) backwards}
- #klasifikasi ol:nth-of-type(1) li{animation:atlasEnter .42s var(--glide) backwards}
- #klasifikasi ol li:nth-child(2){animation-delay:.07s}
- #klasifikasi ol li:nth-child(3){animation-delay:.14s}
- @supports(animation-timeline:view()){
-  #klasifikasi h2,#evaluasi h2,[aria-label="Galeri sampel asli EuroSAT"] button{animation:sceneRise linear both;animation-timeline:view();animation-range:entry 0% entry 95%}
-  body:before{content:"";position:fixed;top:0;left:0;width:100%;height:3px;background:#19a998;z-index:80;pointer-events:none;transform-origin:left;animation:readingLine linear both;animation-timeline:scroll(root)}
-
- }
-}
-@media(max-width:1023px){
- #beranda{background:radial-gradient(ellipse at 50% 82%,#c3e2db,transparent 52%),#f7f8f1}
- #beranda .z-10{margin-top:8px}
- #hero-headline{font-size:clamp(44px,12.9vw,84px)}
- #beranda button{padding-inline:16px;font-size:14px;min-height:48px}
- #beranda h1+p+div{gap:8px}
-}
-@media(max-width:359px){#beranda button{width:100%}}

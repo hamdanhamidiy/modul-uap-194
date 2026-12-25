@@ -1,148 +1,86 @@
 "use client";
 
 import { useRef } from "react";
-import type {
-  DemoStatus,
-  HealthResponse,
-  PredictionResponse,
-  SampleItem,
-  SelectedInput,
-} from "@/lib/types";
-import { ImageUploader } from "./ImageUploader";
-import { ImagePreview } from "./ImagePreview";
-import { PredictionResults } from "./PredictionResults";
+import type { useClassification } from "@/hooks/useClassification";
+import type { SampleItem } from "@/lib/types";
+import { Results } from "./Results";
+import { SamplePicker } from "./SamplePicker";
+import { Viewer } from "./Viewer";
+import styles from "./classifier.module.css";
 
 interface ClassificationWorkspaceProps {
   samples: SampleItem[];
-  health: HealthResponse | null;
-  selectedInput: SelectedInput | null;
-  status: DemoStatus;
-  prediction: PredictionResponse | null;
-  errorMessage: string | null;
-  liveAnnouncement: string;
-  selectionVersion: number;
-  resultVersion: number;
-  onSelectFile: (file: File) => void;
-  onSelectSample: (sample: SampleItem) => void;
-  onClear: () => void;
-  onAnalyze: () => void;
-  onDownloadJson: () => void;
+  session: ReturnType<typeof useClassification>;
 }
 
-export function ClassificationWorkspace({
-  samples,
-  health,
-  selectedInput,
-  status,
-  prediction,
-  errorMessage,
-  liveAnnouncement,
-  selectionVersion,
-  resultVersion,
-  onSelectFile,
-  onSelectSample,
-  onClear,
-  onAnalyze,
-  onDownloadJson,
-}: ClassificationWorkspaceProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const backendUnavailable = health !== null && !health.ready;
+export function ClassificationWorkspace({ samples, session }: ClassificationWorkspaceProps) {
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const openFilePicker = () => {
-    const el = fileInputRef.current;
-    if (!el) return;
-    el.value = "";
-    el.click();
+  const pickFile = () => {
+    const input = fileRef.current;
+    if (!input) return;
+    input.value = "";
+    input.click();
   };
 
   return (
-    <section
-      id="klasifikasi"
-      aria-labelledby="klasifikasi-heading"
-      className="bg-canvas pb-20 pt-14 md:pb-28 md:pt-20 lg:pb-32"
-    >
-      {/* Alias anchor for backwards compatibility with #demo links */}
+    <section id="klasifikasi" aria-labelledby="klasifikasi-judul" className="bg-haze">
+      {/* Tautan lama #demo tetap berfungsi. */}
       <span id="demo" className="sr-only" />
-
       <input
-        ref={fileInputRef}
+        ref={fileRef}
         id="eurosat-file-input"
         type="file"
         accept="image/jpeg,image/png,.jpg,.jpeg,.png"
         onChange={(event) => {
           const file = event.target.files?.[0];
-          if (file) onSelectFile(file);
+          if (file) void session.selectFile(file);
         }}
         className="sr-only"
+        tabIndex={-1}
         aria-label="Unggah citra satelit JPG atau PNG"
       />
-
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {liveAnnouncement}
+        {session.liveAnnouncement}
       </div>
 
-      <div className="mx-auto max-w-editorial px-5 md:px-[5vw] lg:px-[6vw]">
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h2
-              id="klasifikasi-heading"
-              className="text-balance text-[clamp(36px,4.5vw,72px)] font-semibold leading-[1.03] tracking-[-0.05em] text-ink"
-            >
-              Klasifikasi citra
-            </h2>
-            <p className="mt-3 text-[17px] leading-[1.55] text-secondary sm:text-[18px]">
-              Pilih contoh atau unggah citra satelit Anda.
-            </p>
-          </div>
-
-          {backendUnavailable ? (
-            <p
-              role="status"
-              className="rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-[13px] text-amber-900"
-            >
-              Layanan inferensi belum siap (503). Evaluasi model di bawah tetap dapat ditinjau.
-            </p>
-          ) : null}
+      <div className="shell py-20 md:py-28">
+        <div className="max-w-[56rem]">
+          <h2 id="klasifikasi-judul" className="title">
+            Uji satu citra pada dua model
+          </h2>
+          <p className="mt-5 max-w-[38em] text-[18px] leading-[1.55]">
+            Semua perhitungan berjalan di browser Anda. Citra yang diunggah tidak dikirim ke server.
+          </p>
         </div>
 
-        {/* Unified premium workspace surface — no nested cards, no empty fake result panels */}
-        <div className="mt-8 overflow-hidden rounded-[24px] border border-border bg-surface shadow-[0_2px_24px_rgba(17,17,17,0.03)] md:mt-10">
-          {!selectedInput ? (
-            <ImageUploader
-              samples={samples}
-              onPickFile={openFilePicker}
-              onDropFile={onSelectFile}
-              onSelectSample={onSelectSample}
+        <div id="alat-uji" className={styles.tool}>
+          <SamplePicker
+            samples={samples}
+            activeId={session.selectedInput?.sampleId}
+            onSelect={(sample) => void session.selectSample(sample)}
+            onPickFile={pickFile}
+          />
+          <div className={styles.body}>
+            <Viewer
+              input={session.selectedInput}
+              status={session.status}
+              errorMessage={session.errorMessage}
+              selectionVersion={session.selectionVersion}
+              onPickFile={pickFile}
+              onDropFile={(file) => void session.selectFile(file)}
+              onAnalyze={session.analyze}
+              onClear={session.clear}
             />
-          ) : (
-            <div className="grid grid-cols-1 divide-y divide-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-              <div className="lg:col-span-5">
-                <ImagePreview
-                  selectedInput={selectedInput}
-                  status={status}
-                  errorMessage={errorMessage}
-                  backendUnavailable={backendUnavailable}
-                  samples={samples}
-                  selectionVersion={selectionVersion}
-                  onReplace={openFilePicker}
-                  onRemove={onClear}
-                  onDropFile={onSelectFile}
-                  onSelectSample={onSelectSample}
-                  onAnalyze={onAnalyze}
-                />
-              </div>
-
-              <div className="lg:col-span-7">
-                <PredictionResults
-                  status={status}
-                  prediction={prediction}
-                  resultVersion={resultVersion}
-                  onDownloadJson={onDownloadJson}
-                  onReset={onClear}
-                />
-              </div>
-            </div>
-          )}
+            <Results
+              status={session.status}
+              input={session.selectedInput}
+              prediction={session.prediction}
+              resultVersion={session.resultVersion}
+              download={session.download}
+              onDownloadJson={session.downloadJson}
+            />
+          </div>
         </div>
       </div>
     </section>

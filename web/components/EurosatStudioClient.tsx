@@ -1,94 +1,66 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { MetricsResponse, SampleItem } from "@/lib/types";
+import type { MetricsResponse, PredictionsFile, SampleItem } from "@/lib/types";
 import { FALLBACK_SAMPLES } from "@/lib/eurosat";
-import { fetchMetrics, fetchSamples } from "@/lib/api";
+import { fetchMetrics, fetchPredictions, fetchSamples } from "@/lib/api";
 import { useClassification } from "@/hooks/useClassification";
-import { SmoothScroll } from "./motion/SmoothScroll";
-import { Navbar } from "./navigation/Navbar";
-import { Hero } from "./hero/Hero";
-import { EarthTransition } from "./storytelling/EarthTransition";
+import { Ascent } from "./ascent/Ascent";
 import { ClassificationWorkspace } from "./classifier/ClassificationWorkspace";
 import { EvaluationSection } from "./evaluation/EvaluationSection";
+import { SmoothScroll } from "./motion/SmoothScroll";
+import { Navbar } from "./navigation/Navbar";
 import { Footer } from "./shared/Footer";
+import { ClassGallery } from "./story/ClassGallery";
+import { GuessPatch } from "./story/GuessPatch";
 
 export function EurosatStudioClient() {
   const [samples, setSamples] = useState<SampleItem[]>(FALLBACK_SAMPLES);
   const [metrics, setMetrics] = useState<MetricsResponse | null>(null);
-  const [metricsError, setMetricsError] = useState<string | null>(null);
-
-  const classification = useClassification();
+  const [predictions, setPredictions] = useState<PredictionsFile | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const session = useClassification();
 
   useEffect(() => {
     const controller = new AbortController();
+    const { signal } = controller;
+    const fail = () => {
+      if (!signal.aborted) setError("Hasil uji tidak dapat dimuat. Muat ulang halaman untuk mencoba lagi.");
+    };
 
-    fetchSamples(controller.signal)
+    fetchSamples(signal)
       .then((list) => {
         if (list.length > 0) setSamples(list);
       })
       .catch(() => {
-        // Keep allowlisted fallback sample descriptors while backend starts.
+        // Daftar awal di lib/eurosat.ts tetap dipakai.
       });
-
-    fetchMetrics(controller.signal)
-      .then((data) => {
-        setMetrics(data);
-        setMetricsError(null);
-      })
-      .catch((err) => {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setMetricsError(
-          "Metrik evaluasi tidak dapat dimuat. Coba muat ulang halaman.",
-        );
-      });
+    fetchMetrics(signal).then(setMetrics).catch(fail);
+    fetchPredictions(signal).then(setPredictions).catch(fail);
 
     return () => controller.abort();
   }, []);
 
-  return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <SmoothScroll />
+  const test = (sample: SampleItem) => void session.selectSample(sample, true);
 
+  return (
+    <>
+      <SmoothScroll />
       <a
         href="#klasifikasi"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-full focus:bg-accent focus:px-5 focus:text-[14px] focus:font-medium focus:text-white focus:outline-none"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-ink focus:px-5 focus:py-3 focus:font-semibold focus:text-paper"
       >
         Langsung ke klasifikasi
       </a>
-
       <Navbar />
-
       <main>
-        <Hero />
-
-        <EarthTransition
-          samples={samples}
-          activeSampleId={classification.selectedInput?.sampleId}
-          onSelectSample={(sample) => classification.selectSample(sample, true)}
-        />
-
-        <ClassificationWorkspace
-          samples={samples}
-          health={null}
-          selectedInput={classification.selectedInput}
-          status={classification.status}
-          prediction={classification.prediction}
-          errorMessage={classification.errorMessage}
-          liveAnnouncement={classification.liveAnnouncement}
-          selectionVersion={classification.selectionVersion}
-          resultVersion={classification.resultVersion}
-          onSelectFile={(file) => classification.selectFile(file, "upload")}
-          onSelectSample={(sample) => classification.selectSample(sample, false)}
-          onClear={classification.clear}
-          onAnalyze={classification.analyze}
-          onDownloadJson={classification.downloadJson}
-        />
-
-        <EvaluationSection metrics={metrics} error={metricsError} />
+        <Ascent />
+        <GuessPatch samples={samples} onTry={test} />
+        <ClassGallery samples={samples} onSelect={test} />
+        <ClassificationWorkspace samples={samples} session={session} />
+        <EvaluationSection metrics={metrics} predictions={predictions} error={error} />
       </main>
-
       <Footer />
-    </div>
+    </>
   );
 }

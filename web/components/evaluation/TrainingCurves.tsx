@@ -1,215 +1,146 @@
 "use client";
 
 import { useState } from "react";
-import { Maximize2 } from "lucide-react";
-import type { ChartAsset, HistoryRow } from "@/lib/types";
-import { resolveApiUrl } from "@/lib/api";
+import type { ChartAsset, HistoryRow, MetricsResponse, ModelName } from "@/lib/types";
 import { formatMetricPercent } from "@/lib/eurosat";
+import { Segmented } from "@/components/shared/Segmented";
+import { OriginalChart } from "./OriginalChart";
+import styles from "./evaluation.module.css";
 
-interface TrainingCurvesProps {
-  charts: ChartAsset[];
-  history: Record<string, HistoryRow[]>;
-  onZoom: (chart: ChartAsset, trigger: HTMLButtonElement) => void;
-}
+const MODELS = [
+  { key: "ResNet18", label: "ResNet-18" },
+  { key: "MobileNetV2", label: "MobileNetV2" },
+] as const satisfies ReadonlyArray<{ key: ModelName; label: string }>;
 
-export function TrainingCurves({ charts, history, onZoom }: TrainingCurvesProps) {
-  const [selectedModel, setSelectedModel] = useState<"ResNet18" | "MobileNetV2">("ResNet18");
-  const activeChart = charts.find((c) => c.model === selectedModel) ?? charts[0];
-  const rows = history[selectedModel] ?? [];
+type MetricKey = "loss" | "accuracy" | "macro_f1";
+const PLOTS: Array<{ key: MetricKey; label: string; min: number; max: number; ticks: number[] }> = [
+  { key: "loss", label: "Loss", min: 0, max: 0.9, ticks: [0, 0.3, 0.6, 0.9] },
+  { key: "accuracy", label: "Akurasi", min: 0.7, max: 1, ticks: [0.7, 0.8, 0.9, 1] },
+  { key: "macro_f1", label: "Macro-F1", min: 0.7, max: 1, ticks: [0.7, 0.8, 0.9, 1] },
+];
 
-  // Build crisp SVG polyline for validation Macro-F1 across 8 epochs
-  const width = 520;
-  const height = 180;
-  const padX = 36;
-  const padY = 20;
-  const minVal = 0.7;
-  const maxVal = 1.0;
+const W = 360;
+const H = 214;
+const LEFT = 38;
+const RIGHT = 12;
+const TOP = 12;
+const BOTTOM = 30;
+const decimals = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const short = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
 
-  const toPoint = (idx: number, val: number) => {
-    const x =
-      rows.length > 1
-        ? padX + (idx / (rows.length - 1)) * (width - padX * 2)
-        : padX;
-    const norm = Math.min(Math.max((val - minVal) / (maxVal - minVal), 0), 1);
-    const y = height - padY - norm * (height - padY * 2);
-    return { x, y };
-  };
+export function TrainingCurves({ metrics, charts }: { metrics: MetricsResponse; charts: ChartAsset[] }) {
+  const [model, setModel] = useState<ModelName>("ResNet18");
+  const rows = metrics.history[model] ?? [];
+  const [picked, setPicked] = useState<number | null>(null);
+  if (rows.length === 0) return <p className="text-slate">Riwayat pelatihan belum tersedia.</p>;
 
-  const valPath = rows
-    .map((r, idx) => {
-      const pt = toPoint(idx, r.val_macro_f1);
-      return `${idx === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
-    })
-    .join(" ");
-
-  const trainPath = rows
-    .map((r, idx) => {
-      const pt = toPoint(idx, r.train_macro_f1);
-      return `${idx === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
-    })
-    .join(" ");
+  const at = Math.min(picked ?? rows.length - 1, rows.length - 1);
+  const split = rows.findIndex((r) => r.stage !== "head");
+  const row = rows[at]!;
 
   return (
-    <div className="animate-soft-fade space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-full border border-obsidian-border bg-obsidian-surface p-1">
-          {(["ResNet18", "MobileNetV2"] as const).map((model) => (
-            <button
-              key={model}
-              type="button"
-              onClick={() => setSelectedModel(model)}
-              aria-pressed={selectedModel === model}
-              className={`min-h-[38px] rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark ${
-                selectedModel === model
-                  ? "bg-white text-obsidian"
-                  : "text-obsidian-muted hover:text-white"
-              }`}
-            >
-              {model === "ResNet18" ? "ResNet-18" : "MobileNetV2"}
-            </button>
-          ))}
-        </div>
-
-        <p className="text-[13px] text-obsidian-muted">
-          3 epoch head training dilanjutkan 5 epoch fine-tuning
-        </p>
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <Segmented label="Model pada kurva" options={MODELS} value={model} onChange={setModel} />
+        <OriginalChart chart={charts.find((c) => c.model === model)} />
       </div>
+      <p className="mt-5 max-w-[62ch] text-[17px] leading-[1.55] text-slate">
+        Tiga epoch pertama hanya melatih lapisan keluaran. Setelah garis tegak, sebagian lapisan akhir ikut dilatih dan
+        skor validasi melonjak.
+      </p>
+      <p className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-[15px]" aria-live="polite">
+        <span className="font-semibold">Epoch {at + 1}</span>
+        <span className="inline-flex items-center gap-2">
+          <span className={styles.keyVal} /> Validasi
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className={styles.keyTrain} /> Latih
+        </span>
+      </p>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Interactive SVG curve from actual history CSV */}
-        <div className="rounded-2xl border border-obsidian-border bg-obsidian-surface p-5 lg:col-span-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[14px] font-medium text-white">Macro-F1 per epoch</p>
-            <div className="flex items-center gap-3 text-[12px] text-obsidian-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-accent-dark" />
-                Validasi
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-white/40" />
-                Latih
-              </span>
-            </div>
-          </div>
-
-          {rows.length > 0 ? (
-            <svg
-              viewBox={`0 0 ${width} ${height}`}
-              role="img"
-              aria-label={`Kurva Macro-F1 latih dan validasi ${selectedModel}`}
-              className="mt-4 h-auto w-full"
-            >
-              {[0.7, 0.8, 0.9, 1.0].map((tick) => {
-                const { y } = toPoint(0, tick);
-                return (
-                  <g key={tick}>
-                    <line
-                      x1={padX}
-                      x2={width - padX}
-                      y1={y}
-                      y2={y}
-                      stroke="rgba(255,255,255,0.08)"
-                      strokeDasharray="3 4"
-                    />
-                    <text
-                      x={padX - 8}
-                      y={y + 4}
-                      textAnchor="end"
-                      fill="#A1A1AA"
-                      fontSize="10"
-                      fontFamily="var(--font-geist-mono)"
-                    >
-                      {Math.round(tick * 100)}%
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* Vertical divider between head (3 epochs) and fine-tuning (5 epochs) */}
-              {rows.length >= 4 ? (
-                <line
-                  x1={toPoint(2.5, 0.7).x}
-                  x2={toPoint(2.5, 0.7).x}
-                  y1={padY}
-                  y2={height - padY}
-                  stroke="rgba(255,255,255,0.18)"
-                  strokeDasharray="4 4"
-                />
-              ) : null}
-
-              <path
-                d={trainPath}
-                fill="none"
-                stroke="rgba(255,255,255,0.4)"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-              <path
-                d={valPath}
-                fill="none"
-                stroke="#60A5FA"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-              />
-
-              {rows.map((r, idx) => {
-                const pt = toPoint(idx, r.val_macro_f1);
-                return (
-                  <g key={`${r.stage}-${r.epoch}`}>
-                    <circle cx={pt.x} cy={pt.y} r="3.5" fill="#60A5FA" />
-                    <text
-                      x={pt.x}
-                      y={height - 4}
-                      textAnchor="middle"
-                      fill="#A1A1AA"
-                      fontSize="10"
-                      fontFamily="var(--font-geist-mono)"
-                    >
-                      {r.stage === "head" ? `H${r.epoch}` : `F${r.epoch}`}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          ) : null}
-
-          {rows.length > 0 ? (
-            <div className="mt-4 flex items-center justify-between border-t border-obsidian-border pt-3 font-mono text-[12px] text-obsidian-muted">
-              <span>Validasi akhir</span>
-              <span className="tabular-nums text-white">
-                {formatMetricPercent(rows[rows.length - 1]?.val_macro_f1 ?? 0)}
-              </span>
-            </div>
-          ) : null}
-        </div>
-
-        {/* Original experiment training curves artifact with zoom */}
-        {activeChart ? (
-          <div className="rounded-2xl border border-obsidian-border bg-obsidian-surface p-5 lg:col-span-7">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <p className="text-[14px] font-medium text-white">{activeChart.title}</p>
-              <button
-                type="button"
-                onClick={(e) => onZoom(activeChart, e.currentTarget)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-obsidian-border px-3.5 text-[12px] font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark"
-              >
-                <Maximize2 className="h-3.5 w-3.5" />
-                <span>Perbesar</span>
-              </button>
-            </div>
-            <div className="overflow-hidden rounded-xl bg-white p-2">
-              <img
-                src={resolveApiUrl(activeChart.url)}
-                alt={activeChart.alt}
-                loading="lazy"
-                width={1200}
-                height={480}
-                className="h-auto w-full object-contain"
-              />
-            </div>
-          </div>
-        ) : null}
+      <div className="mt-6 grid gap-x-10 gap-y-9 md:grid-cols-3" key={model}>
+        {PLOTS.map((plot) => (
+          <Plot key={plot.key} plot={plot} rows={rows} at={at} split={split} row={row} onPick={setPicked} />
+        ))}
       </div>
     </div>
+  );
+}
+
+function Plot({
+  plot,
+  rows,
+  at,
+  split,
+  row,
+  onPick,
+}: {
+  plot: (typeof PLOTS)[number];
+  rows: HistoryRow[];
+  at: number;
+  split: number;
+  row: HistoryRow;
+  onPick: (index: number | null) => void;
+}) {
+  const x = (i: number) => LEFT + (i * (W - LEFT - RIGHT)) / Math.max(1, rows.length - 1);
+  const y = (v: number) => TOP + (1 - (v - plot.min) / (plot.max - plot.min)) * (H - TOP - BOTTOM);
+  const format = plot.key === "loss" ? (v: number) => decimals.format(v) : formatMetricPercent;
+  const tick = (v: number) => (plot.key === "loss" ? short.format(v) : `${Math.round(v * 100)}%`);
+  const series = ["train", "val"] as const;
+  const value = (r: HistoryRow, s: (typeof series)[number]) => r[`${s}_${plot.key}`];
+  const pick = (event: React.PointerEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const px = ((event.clientX - box.left) / box.width) * W;
+    onPick(Math.max(0, Math.min(rows.length - 1, Math.round(((px - LEFT) / (W - LEFT - RIGHT)) * (rows.length - 1)))));
+  };
+
+  return (
+    <figure>
+      <figcaption className="flex items-baseline justify-between gap-3">
+        <span className="text-[17px] font-semibold">{plot.label}</span>
+        <span className="text-[15px] tabular-nums">
+          <strong className="font-semibold">{format(value(row, "val"))}</strong>
+          <span className="ml-3 text-slate">{format(value(row, "train"))}</span>
+        </span>
+      </figcaption>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className={styles.plot}
+        role="img"
+        aria-label={`${plot.label} per epoch. Validasi akhir ${format(value(rows[rows.length - 1]!, "val"))}, latih akhir ${format(value(rows[rows.length - 1]!, "train"))}.`}
+        onPointerMove={pick}
+        onPointerDown={pick}
+        onPointerLeave={() => onPick(null)}
+      >
+        {plot.ticks.map((t) => (
+          <g key={t}>
+            <line x1={LEFT} x2={W - RIGHT} y1={y(t)} y2={y(t)} className={styles.grid} />
+            <text x={LEFT - 8} y={y(t) + 4} textAnchor="end">
+              {tick(t)}
+            </text>
+          </g>
+        ))}
+        {rows.map((_, i) => (
+          <text key={i} x={x(i)} y={H - 8} textAnchor="middle" data-on={i === at}>
+            {i + 1}
+          </text>
+        ))}
+        {split > 0 ? (
+          <line x1={(x(split) + x(split - 1)) / 2} x2={(x(split) + x(split - 1)) / 2} y1={TOP} y2={H - BOTTOM} className={styles.divide} />
+        ) : null}
+        <line x1={x(at)} x2={x(at)} y1={TOP} y2={H - BOTTOM} className={styles.hair} />
+        {series.map((s) => (
+          <polyline
+            key={s}
+            pathLength={1}
+            points={rows.map((r, i) => `${x(i)},${y(value(r, s))}`).join(" ")}
+            className={s === "val" ? styles.lineVal : styles.lineTrain}
+          />
+        ))}
+        {series.map((s) => (
+          <circle key={s} cx={x(at)} cy={y(value(row, s))} r={4.5} className={s === "val" ? styles.dotVal : styles.dotTrain} />
+        ))}
+      </svg>
+    </figure>
   );
 }

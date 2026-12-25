@@ -1,0 +1,95 @@
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(12px, 2.4vw, 32px);
+}
+
+.item {
+  position: relative;
+  min-width: 0;
+}
+
+.patch {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--ink-raised);
+  cursor: pointer;
+  transition:
+    transform 0.4s var(--glide),
+    box-shadow 0.4s var(--glide);
+}
+
+.patch img {
+  width: 100%;
+  height: 100%;
+}
+
+.patch:enabled:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 8px 0 rgb(255 255 255 / 0.9);
+}
+
+.patch:enabled:active {
+  transform: translateY(-1px);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.9);
+}
+
+.patch:disabled {
+  cursor: default;
+}
+
+.patch[data-picked="true"] {
+  box-shadow: 0 0 0 4px #fff;
+}
+
+.tile {
+  position: absolute;
+  z-index: 1;
+  right: -7%;
+  top: 0;
+  width: 78%;
+  height: auto;
+  margin-top: 52%;
+  pointer-events: none;
+}
+
+.answers {
+  margin-top: clamp(36px, 17%, 92px);
+  font-size: 15px;
+}
+
+.answers > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 14px;
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+  padding: 10px 0;
+}
+
+.answers dt {
+  color: var(--fog);
+}
+
+.answers dd {
+  font-weight: 600;
+}
+
+.answers dd:global(.px) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 23px;
+  font-weight: 400;
+}
+
+.mark {
+  width: 18px;
+  height: 18px;
+  stroke-width: 3;
+}

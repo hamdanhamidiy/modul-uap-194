@@ -1,0 +1,98 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 16px;
+  margin-top: clamp(32px, 5vw, 64px);
+}
+
+.cell {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.view {
+  container-type: inline-size;
+  position: relative;
+  display: block;
+  aspect-ratio: 480 / 374;
+}
+
+.tile {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition:
+    transform 0.55s var(--glide),
+    opacity 0.4s;
+}
+
+/* Ukuran asli: 64 piksel citra menempati 64 piksel layar. */
+.patch {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 4px var(--paper);
+  transform-origin: 50% 50%;
+  transition:
+    transform 0.55s var(--glide),
+    box-shadow 0.4s;
+}
+
+.name {
+  display: block;
+  margin-top: 14px;
+  font-size: 18px;
+  font-stretch: 108%;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.cue {
+  display: block;
+  margin-top: 5px;
+  color: var(--slate);
+  font-size: 15px;
+  line-height: 1.42;
+}
+
+@media (min-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px 28px;
+  }
+}
+
+@media (min-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 56px 28px;
+  }
+}
+
+/* Citra asli terangkat dari sudut ke tengah, bloknya turun ke belakang: dari dekat ke orbit. */
+@media (hover: hover) {
+  .cell:hover .patch,
+  .cell:focus-visible .patch {
+    box-shadow: 0 0 0 2px var(--paper);
+    transform: translate(calc(-50cqw + 50%), calc(-39cqw + 50%)) scale(2.35);
+  }
+
+  .cell:hover .tile,
+  .cell:focus-visible .tile {
+    opacity: 0.5;
+    transform: translateY(5%) scale(0.94);
+  }
+
+  .cell:active .patch {
+    transform: translate(calc(-50cqw + 50%), calc(-39cqw + 50%)) scale(2.2);
+  }
+}

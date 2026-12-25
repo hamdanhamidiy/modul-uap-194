@@ -19,16 +19,42 @@ def write(name, data):
 def rows(name):
     with (ROOT/'results'/name).open(newline='', encoding='utf-8') as f:
         return list(csv.DictReader(f))
+# Sampel demo: satu citra subset uji untuk tiap kelas, ditambah dua petak yang membuat kedua model berbeda pendapat.
+SAMPLES = [
+    ('annualcrop','AnnualCrop_1401.jpg','Pertanian semusim','kelas'),
+    ('forest','Forest_529.jpg','Hutan','kelas'),
+    ('herbaceousvegetation','HerbaceousVegetation_691.jpg','Vegetasi herba','kelas'),
+    ('highway','Highway_777.jpg','Jalan raya','kelas'),
+    ('industrial','Industrial_2042.jpg','Kawasan industri','kelas'),
+    ('pasture','Pasture_1772.jpg','Padang rumput','kelas'),
+    ('permanentcrop','PermanentCrop_2430.jpg','Pertanian tahunan','kelas'),
+    ('residential','Residential_1764.jpg','Permukiman','kelas'),
+    ('river','River_1710.jpg','Sungai','kelas'),
+    ('sealake','SeaLake_2767.jpg','Laut / danau','kelas'),
+    ('river-sulit','River_1763.jpg','Sungai','sulit'),
+    ('highway-sulit','Highway_92.jpg','Jalan raya','sulit'),
+]
+manifest = {r['path'].rsplit('/',1)[-1]: r for r in rows('split_manifest_seed42.csv')}
+test_rows = {name: rows(f'{name}_test_predictions.csv') for name in inference.MODEL_NAMES}
+reference = {name: {r['path'].rsplit('/',1)[-1]: dict(predicted_class=r['prediction'],confidence=float(r['confidence'])) for r in data} for name,data in test_rows.items()}
 samples = []
-for id, filename, label in [
-    ('forest','Forest_241.jpg','Hutan'),
-    ('residential','Residential_2870.jpg','Permukiman'),
-    ('sealake','SeaLake_95.jpg','Laut / danau'),
-]:
-    src = ROOT/'assets'/filename
+for id, filename, label, group in SAMPLES:
+    src = ROOT/'assets/samples'/filename
+    entry = manifest[filename]
+    assert entry['split']=='test' and entry['sha256']==hashlib.sha256(src.read_bytes()).hexdigest(), filename
     shutil.copy2(src, OUT/filename)
     with Image.open(src) as image: w,h=image.size
-    samples.append(dict(id=id, filename=filename,label=label,accessible_name=f'Contoh EuroSAT: {label}',url=f'/eurosat/{filename}',width=w,height=h,size_bytes=src.stat().st_size,mime_type='image/jpeg'))
+    samples.append(dict(id=id, filename=filename,label=label,class_name=filename.split('_')[0],split='test',group=group,reference={name:reference[name][filename] for name in inference.MODEL_NAMES},accessible_name=f'Contoh EuroSAT: {label}',url=f'/eurosat/{filename}',width=w,height=h,size_bytes=src.stat().st_size,mime_type='image/jpeg'))
+# Prediksi untuk seluruh citra uji dalam bentuk ringkas: satu digit kelas per citra, urutan sama untuk kedua model.
+first = test_rows[inference.MODEL_NAMES[0]]
+assert all([r['path'] for r in first]==[r['path'] for r in data] for data in test_rows.values())
+digits = lambda data,key: ''.join(str(classes.index(r[key])) for r in data)
+(OUT/'predictions.json').write_text(json.dumps(dict(
+    classes=classes,
+    ids=[int(r['path'].rsplit('_',1)[-1].split('.')[0]) for r in first],
+    actual=digits(first,'actual_class'),
+    models={name: dict(predicted=digits(data,'prediction'),confidence=[round(float(r['confidence'])*1000) for r in data]) for name,data in test_rows.items()},
+),separators=(',',':')),encoding='utf-8')
 write('samples.json',samples)
 models=[]; per_class={}; history={}; charts=[]
 for row in rows('model_comparison.csv'):

@@ -1,18 +1,5 @@
 export type ModelName = "ResNet18" | "MobileNetV2";
 
-export interface HealthModelStatus {
-  loaded: boolean;
-  image_size?: number;
-  num_classes?: number;
-  reason?: string;
-}
-
-export interface HealthResponse {
-  status: "ready" | "degraded";
-  ready: boolean;
-  models: Record<ModelName, HealthModelStatus>;
-}
-
 export interface SampleItem {
   id: string;
   label: string;
@@ -23,10 +10,20 @@ export interface SampleItem {
   height: number;
   size_bytes: number;
   mime_type: string;
+  /** Label asli dari dataset, dalam nama kelas EuroSAT. */
+  class_name?: string;
+  split?: string;
+  group?: "kelas" | "sulit";
+  /** Jawaban kedua model pada pengujian PyTorch, dari results/*_test_predictions.csv. */
+  reference?: Record<ModelName, { predicted_class: string; confidence: number }>;
 }
 
-export interface SamplesResponse {
-  samples: SampleItem[];
+/** Satu digit kelas untuk setiap citra uji; urutan citra sama untuk kedua model. */
+export interface PredictionsFile {
+  classes: string[];
+  ids: number[];
+  actual: string;
+  models: Record<ModelName, { predicted: string; confidence: number[] }>;
 }
 
 export interface ModelPrediction {
@@ -130,4 +127,13 @@ export interface SelectedInput {
   width: number | null;
   height: number | null;
   sizeBytes: number;
+  /** Label asli bila citra berasal dari sampel EuroSAT. */
+  className?: string;
+}
+
+/** Kemajuan unduhan bobot model; hanya terjadi pada analisis pertama. */
+export interface LoadProgress {
+  model: ModelName;
+  loaded: number;
+  total: number;
 }
