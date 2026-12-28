@@ -10,8 +10,8 @@ import styles from "./gallery.module.css";
 // Harus sama dengan syarat adegan melekat di gallery.module.css.
 const PINNED = "(min-width: 1000px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)";
 const PAN_END = 0.66;
-// Petak penutup selesai saat bagian berikutnya masuk: (370 - 100 - 55) / (370 - 100).
-const WIPE_END = 0.79;
+// Bagian berikutnya masuk di 0,8: (370 - 100 - 55) / (370 - 100). Saat itu bagian bawah layar sudah tertutup petak.
+const WIPE_END = 0.83;
 
 interface ClassGalleryProps {
   samples: SampleItem[];

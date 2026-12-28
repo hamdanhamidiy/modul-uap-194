@@ -52,7 +52,7 @@ export function Footer() {
           <div>
             <dt className="text-fog">Gambar pendukung</dt>
             <dd>
-              Foto udara kelas: LINZ Data Service, CC BY 4.0. Peta Malang: data Copernicus Sentinel 2021 yang diolah.
+              Foto udara kelas: LINZ Data Service, CC BY 4.0. Peta Malang: data Copernicus Sentinel 2021 dan 2026 yang diolah.
               Foto pembuka: Unsplash. Blok jawaban dirender dengan Blender.
             </dd>
           </div>

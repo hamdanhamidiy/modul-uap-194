@@ -170,7 +170,7 @@ Foto kelas di `web/public/foto` adalah foto udara tegak lurus dari [LINZ Data Se
 | River | manawatu-whanganui_2021-2022_0.3m | -40.348, 175.4462 |
 | SeaLake | waikato_2021-2023_0.3m | -38.7601, 176.0728 |
 
-Peta di bagian "Sekarang coba di Malang" memakai data Copernicus Sentinel 2021 yang diolah, adegan `S2A_49MFM_20210724_0_L2A` (24 Juli 2021), 1536 × 1024 piksel pada 10 m per piksel. Warnanya disesuaikan agar mendekati EuroSAT. Jawaban kedua model untuk 384 petaknya dihitung sebelumnya dengan model ONNX yang sama dan disimpan di `web/public/malang/malang.json`. Petak ini tidak memiliki label asli, jadi hasilnya bukan ukuran akurasi.
+Peta di bagian "Sekarang coba di Malang" memakai data Copernicus Sentinel 2021 dan 2026 yang diolah: adegan `S2C_49MFM_20260718_0_L2A` (18 Juli 2026) dan `S2A_49MFM_20210724_0_L2A` (24 Juli 2021). Keduanya mencakup wilayah yang sama, 1536 × 1024 piksel pada 10 m per piksel, dengan penyesuaian warna yang sama agar mendekati EuroSAT. Jawaban kedua model untuk 384 petaknya dihitung sebelumnya dengan model ONNX yang sama dan disimpan di `web/public/malang/`. Petak ini tidak memiliki label asli, jadi hasilnya bukan ukuran akurasi.
 
 Sepuluh blok kelas dan papan pembuka lama adalah ilustrasi orisinal yang dimodelkan lewat skrip Python dan dirender dengan Blender. Untuk membuatnya ulang, gunakan Python 3.13:
 

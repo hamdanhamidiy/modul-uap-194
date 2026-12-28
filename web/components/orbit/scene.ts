@@ -225,6 +225,15 @@ export class OrbitScene {
     gl.uniform1f(this.at.uAspect, images.earth.width / images.earth.height);
   }
 
+  /** Ganti foto jalan dengan versi yang lebih tajam. Perbandingan sisinya harus sama. */
+  sharpenRoad(image: ImageBitmap) {
+    const { gl } = this;
+    if (image.width > gl.getParameter(gl.MAX_TEXTURE_SIZE)) return;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
+
   /** tile adalah lebar petak transisi dalam piksel CSS. */
   resize(width: number, height: number, dpr: number, tile: number) {
     this.canvas.width = Math.round(width * dpr);

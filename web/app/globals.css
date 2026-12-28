@@ -255,6 +255,13 @@
     transition: color 0.25s;
   }
 
+  @media (max-width: 380px) {
+    .segment > button {
+      padding: 0 10px;
+      font-size: 14px;
+    }
+  }
+
   .segment > button:hover,
   .segment > button[data-on="true"] {
     color: var(--seg-on, var(--ink));

@@ -9,12 +9,18 @@ import styles from "./explore.module.css";
 
 const MODELS: ModelName[] = ["ResNet18", "MobileNetV2"];
 const PATCH = 64;
-const MAP = "/malang/malang.webp";
+const YEARS = [
+  { key: "2026", label: "2026", date: "18 Juli 2026" },
+  { key: "2021", label: "2021", date: "24 Juli 2021" },
+] as const;
+type Year = (typeof YEARS)[number]["key"];
+const mapOf = (year: Year) => `/malang/${year}.webp`;
+const otherYear = (year: Year): Year => (year === "2026" ? "2021" : "2026");
 const LAYERS = [
   { key: "citra", label: "Citra" },
   { key: "ResNet18", label: "ResNet-18" },
   { key: "MobileNetV2", label: "MobileNetV2" },
-  { key: "beda", label: "Beda jawaban" },
+  { key: "beda", label: "Beda" },
 ] as const;
 type Layer = (typeof LAYERS)[number]["key"];
 
@@ -30,11 +36,14 @@ interface Survey {
 const degrees = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const percent = new Intl.NumberFormat("id-ID", { style: "percent", maximumFractionDigits: 0 });
 
-/** Wilayah utara Kota Malang dari Sentinel-2, sudah dibaca kedua model petak demi petak. */
+/** Wilayah utara Malang dari Sentinel-2 pada dua tahun, sudah dibaca kedua model petak demi petak. */
 export function ExploreMalang({ onTry }: { onTry: (file: File) => void }) {
   const sectionRef = useRef<HTMLElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
-  const [survey, setSurvey] = useState<Survey | null>(null);
+  const [surveys, setSurveys] = useState<Record<Year, Survey> | null>(null);
+  const [year, setYear] = useState<Year>("2026");
+  const [turned, setTurned] = useState(false);
   const [failed, setFailed] = useState(false);
   const [layer, setLayer] = useState<Layer>("citra");
   const [cell, setCell] = useState<[column: number, row: number]>([14, 11]);
@@ -50,9 +59,12 @@ export function ExploreMalang({ onTry }: { onTry: (file: File) => void }) {
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
         observer.disconnect();
-        fetch("/malang/malang.json", { signal: controller.signal })
-          .then((r) => (r.ok ? (r.json() as Promise<Survey>) : Promise.reject(new Error("malang"))))
-          .then(setSurvey)
+        const load = (y: Year) =>
+          fetch(`/malang/${y}.json`, { signal: controller.signal }).then((r) =>
+            r.ok ? (r.json() as Promise<Survey>) : Promise.reject(new Error("malang")),
+          );
+        Promise.all([load("2026"), load("2021")])
+          .then(([now, before]) => setSurveys({ "2026": now, "2021": before }))
           .catch(() => {
             if (!controller.signal.aborted) setFailed(true);
           });
@@ -66,12 +78,25 @@ export function ExploreMalang({ onTry }: { onTry: (file: File) => void }) {
     };
   }, []);
 
+  const survey = surveys?.[year] ?? null;
+  const past = surveys?.[otherYear(year)] ?? null;
+  const date = YEARS.find((y) => y.key === year)!.date;
   const columns = survey?.columns ?? 24;
   const rows = survey?.rows ?? 16;
-  const answer = (model: ModelName, [x, y]: [number, number]) => {
-    const [index, confidence] = survey!.models[model][y * columns + x]!;
-    return { name: survey!.classes[index]!, confidence };
+  const answer = (model: ModelName, [x, y]: [number, number], from = survey!) => {
+    const [index, confidence] = from.models[model][y * columns + x]!;
+    return { name: from.classes[index]!, confidence };
   };
+
+  // Di layar sempit peta lebih lebar dari layar, jadi petak terpilih selalu dibawa ke tempat yang terlihat.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || scroller.scrollWidth <= scroller.clientWidth) return;
+    const size = scroller.scrollWidth / columns;
+    const left = cell[0] * size;
+    if (left >= scroller.scrollLeft + 8 && left + size <= scroller.scrollLeft + scroller.clientWidth - 8) return;
+    scroller.scrollLeft = left + size / 2 - scroller.clientWidth / 2;
+  }, [cell, columns]);
 
   const cellAt = (event: React.PointerEvent | React.MouseEvent): [number, number] => {
     const r = event.currentTarget.getBoundingClientRect();
@@ -100,7 +125,7 @@ export function ExploreMalang({ onTry }: { onTry: (file: File) => void }) {
     canvas.height = PATCH;
     canvas.getContext("2d")?.drawImage(image, cell[0] * PATCH, cell[1] * PATCH, PATCH, PATCH, 0, 0, PATCH, PATCH);
     canvas.toBlob((blob) => {
-      if (blob) onTry(new File([blob], `Malang_${cell[0] + 1}_${cell[1] + 1}.png`, { type: "image/png" }));
+      if (blob) onTry(new File([blob], `Malang_${year}_${cell[0] + 1}_${cell[1] + 1}.png`, { type: "image/png" }));
     }, "image/png");
   };
 
@@ -124,17 +149,27 @@ export function ExploreMalang({ onTry }: { onTry: (file: File) => void }) {
             Sekarang coba di Malang
           </h2>
           <p className="mt-5 max-w-[38em] text-[18px] leading-[1.55] text-fog">
-            Citra Sentinel-2 asli wilayah utara Malang, 24 Juli 2021, dipotong menjadi 384 petak sebesar petak EuroSAT.
-            Kedua model sudah menebak semuanya. Pilih lapisan untuk melihat jawabannya.
+            Citra satelit Sentinel-2 asli wilayah utara Malang, {date}, dipotong menjadi 384 petak sebesar petak
+            EuroSAT. Kedua model sudah menebak semuanya. Pilih lapisan untuk melihat jawabannya, atau mundur ke 2021
+            untuk melihat perubahannya.
           </p>
         </div>
 
         <div className={styles.layers}>
+          <Segmented
+            label="Tahun citra"
+            options={YEARS}
+            value={year}
+            onChange={(next) => {
+              setYear(next);
+              setTurned(true);
+            }}
+          />
           <Segmented label="Lapisan peta" options={LAYERS} value={layer} onChange={setLayer} />
         </div>
 
         <div className={styles.body}>
-          <div className={styles.scroller}>
+          <div ref={scrollerRef} className={styles.scroller}>
             <div
               className={styles.map}
               style={{ "--cols": columns, "--rows": rows } as React.CSSProperties}
@@ -146,18 +181,28 @@ export function ExploreMalang({ onTry }: { onTry: (file: File) => void }) {
               onPointerLeave={() => setHover(null)}
               onClick={(event) => setCell(cellAt(event))}
             >
-              <img
-                ref={imageRef}
-                src={MAP}
-                width={columns * PATCH}
-                height={rows * PATCH}
-                loading="lazy"
-                decoding="async"
-                alt="Citra satelit wilayah utara Malang: permukiman padat di selatan, lahan pertanian di utara, jalan tol di timur"
-              />
+              {/* Tahun yang tidak dipilih tetap di bawah, jadi garis pindai menggantinya tanpa jeda kosong. */}
+              {[otherYear(year), year].map((y) => (
+                <img
+                  key={y === year ? `${y}-atas` : `${y}-bawah`}
+                  ref={y === year ? imageRef : undefined}
+                  src={surveys || y === "2026" ? mapOf(y) : undefined}
+                  width={columns * PATCH}
+                  height={rows * PATCH}
+                  loading="lazy"
+                  decoding={turned ? "sync" : "async"}
+                  className={y === year && turned ? styles.fresh : undefined}
+                  alt={
+                    y === year
+                      ? `Citra satelit wilayah utara Malang, ${date}: permukiman padat di selatan, lahan pertanian di utara, jalan tol di timur`
+                      : ""
+                  }
+                />
+              ))}
               {survey && layer !== "citra" ? (
-                <Overlay key={layer} survey={survey} layer={layer} focus={focus} />
+                <Overlay key={layer + year} survey={survey} layer={layer} focus={focus} />
               ) : null}
+              {turned || layer !== "citra" ? <span key={`sinar-${layer}-${year}`} className={styles.beam} aria-hidden="true" /> : null}
               {hover && survey && layer !== "citra" ? (
                 <span className={styles.hover} style={place(hover)} aria-hidden="true">
                   <span className={styles.tag} data-left={hover[0] > columns * 0.7} data-below={hover[1] < 2}>
@@ -187,7 +232,7 @@ export function ExploreMalang({ onTry }: { onTry: (file: File) => void }) {
                 role="img"
                 aria-label="Petak terpilih, diperbesar"
                 style={{
-                  backgroundImage: `url(${MAP})`,
+                  backgroundImage: `url(${mapOf(year)})`,
                   backgroundSize: `${columns * 100}% ${rows * 100}%`,
                   backgroundPosition: `${(cell[0] / (columns - 1)) * 100}% ${(cell[1] / (rows - 1)) * 100}%`,
                 }}
@@ -207,6 +252,7 @@ export function ExploreMalang({ onTry }: { onTry: (file: File) => void }) {
             <dl className={styles.answers} aria-live="polite">
               {MODELS.map((model) => {
                 const a = survey ? answer(model, cell) : null;
+                const b = past ? answer(model, cell, past) : null;
                 return (
                   <div key={model}>
                     <dt>{MODEL_DISPLAY_NAME[model]}</dt>
@@ -216,6 +262,13 @@ export function ExploreMalang({ onTry }: { onTry: (file: File) => void }) {
                         {a ? getClassGloss(a.name) : failed ? "Tidak dapat dimuat" : "Memuat…"}
                       </span>
                       <span className="px text-[22px]">{a ? formatProbability(a.confidence) : ""}</span>
+                    </dd>
+                    <dd className={styles.before}>
+                      {a && b
+                        ? a.name === b.name
+                          ? `Sama dengan ${otherYear(year)}`
+                          : `Tahun ${otherYear(year)}: ${getClassGloss(b.name).toLowerCase()}`
+                        : ""}
                     </dd>
                   </div>
                 );
@@ -227,12 +280,13 @@ export function ExploreMalang({ onTry }: { onTry: (file: File) => void }) {
           </div>
         </div>
 
-        {survey ? <Composition survey={survey} layer={layer} focus={focus} onFocus={setFocus} /> : null}
+        {survey && past ? <Composition survey={survey} past={past} year={year} layer={layer} focus={focus} onFocus={setFocus} /> : null}
 
         <p className={styles.caveat}>
           Kedua model belajar dari citra Eropa, dan petak Malang ini tidak punya label asli. Anggap petanya sebagai uji
           seberapa jauh model bisa dibawa, bukan peta tutupan lahan yang sah. Contohnya, banyak petak di utara yang
-          tampak sebagai lahan pertanian dijawab permukiman. Warna citranya disesuaikan agar mendekati EuroSAT.
+          tampak sebagai lahan pertanian dijawab permukiman. Jawaban yang berubah antartahun juga bisa disebabkan cahaya
+          atau masa tanam, bukan hanya perubahan lahan. Warna citranya disesuaikan agar mendekati EuroSAT.
         </p>
       </div>
     </section>
@@ -268,20 +322,21 @@ function Overlay({ survey, layer, focus }: { survey: Survey; layer: Exclude<Laye
   }, [survey, layer, focus]);
 
   return (
-    <>
-      <canvas ref={ref} width={survey.columns} height={survey.rows} className={styles.overlay} aria-hidden="true" />
-      <span className={styles.beam} aria-hidden="true" />
-    </>
+    <canvas ref={ref} width={survey.columns} height={survey.rows} className={styles.overlay} aria-hidden="true" />
   );
 }
 
 function Composition({
   survey,
+  past,
+  year,
   layer,
   focus,
   onFocus,
 }: {
   survey: Survey;
+  past: Survey;
+  year: Year;
   layer: Layer;
   focus: string | null;
   onFocus: (name: string | null) => void;
@@ -302,6 +357,7 @@ function Composition({
     const name = survey.classes[index]!;
     count.set(name, (count.get(name) ?? 0) + 1);
   }
+  const moved = survey.models[layer].filter(([i], k) => i !== past.models[layer][k]![0]).length;
   const shares = [...count].sort((a, b) => b[1] - a[1]);
   return (
     <div className={styles.composition}>
@@ -325,6 +381,9 @@ function Composition({
           </li>
         ))}
       </ul>
+      <p className={styles.moved}>
+        {moved} dari {total} petak dijawab berbeda dibanding {otherYear(year)}.
+      </p>
     </div>
   );
 }

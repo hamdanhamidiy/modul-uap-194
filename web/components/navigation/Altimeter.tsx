@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { altitudeKm, diveAt, formatAltitude } from "@/lib/altitude";
+import { altitudeKm, diveAt, formatAltitude, openingProgress } from "@/lib/altitude";
 import { clamp01, scrollToTarget } from "@/lib/animation";
 import styles from "./altimeter.module.css";
 
@@ -44,8 +44,11 @@ export function Altimeter() {
 
       // Di adegan pembuka angkanya sama dengan kamera; setelah itu turun merata dari 300 m sampai 0 m.
       const landing = document.getElementById("tebak")?.offsetTop ?? 0;
+      const opening = document.getElementById("beranda");
+      const stage = opening?.querySelector<HTMLElement>("[data-stage]");
+      const p = opening && stage ? openingProgress(opening, stage) : 1;
       const range = Math.max(1, landing - height);
-      const km = y < range ? altitudeKm(diveAt(y / range)) : altitudeKm(1) * (1 - clamp01((y - range) / Math.max(1, end - range)));
+      const km = p < 1 ? altitudeKm(diveAt(p)) : altitudeKm(1) * (1 - clamp01((y - range) / Math.max(1, end - range)));
       if (readoutRef.current) readoutRef.current.textContent = formatAltitude(km);
 
       const list = readStops();

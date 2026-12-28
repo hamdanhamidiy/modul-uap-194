@@ -10,7 +10,7 @@
 }
 
 .bar[data-solid="true"] {
-  background: rgb(255 255 255 / 0.96);
+  background: var(--paper);
   color: var(--ink);
 }
 

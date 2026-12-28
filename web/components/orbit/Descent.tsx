@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { altitudeKm, diveAt, formatAltitude } from "@/lib/altitude";
-import { clamp01, prefersReducedMotion, progress, scrollToTarget } from "@/lib/animation";
+import { altitudeKm, diveAt, formatAltitude, openingProgress } from "@/lib/altitude";
+import { prefersReducedMotion, progress, scrollToTarget } from "@/lib/animation";
 import { tileSize } from "@/lib/tiles";
 import { Roll } from "@/components/shared/Roll";
 import { OrbitScene, TRAIL } from "./scene";
@@ -67,6 +67,7 @@ export function Descent() {
     let previous = -1;
     let quality = 1;
     let slow = 0;
+    let sharp = false;
     // Bingkai pindai melintas sendiri di jalur orbit, dan mengikuti kursor selama kursor bergerak.
     const trail = new Float32Array(TRAIL * 2);
     const cursor = { x: 0, y: 0, until: 0 };
@@ -74,8 +75,9 @@ export function Descent() {
 
     const layout = () => {
       const { clientWidth: w, clientHeight: h } = stage;
-      const budget = w < 768 ? 1_100_000 : 2_100_000;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(budget / (w * h))) * quality;
+      // Lapisan awan berat digambar, jadi ketajaman penuh baru dipakai setelah kamera melewatinya.
+      const budget = (w < 768 ? 1_100_000 : 2_100_000) * (sharp ? 2 : 1);
+      const dpr = Math.min(window.devicePixelRatio || 1, sharp ? 3 : 2, Math.sqrt(budget / (w * h))) * quality;
       scene?.resize(w, h, dpr, tileSize(w));
       previous = -1;
     };
@@ -83,12 +85,10 @@ export function Descent() {
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (!scene) return;
-      // Adegan selesai tepat saat bagian berikutnya menyentuh tepi bawah layar.
-      const next = wrap.nextElementSibling as HTMLElement;
-      const top = wrap.getBoundingClientRect().top;
-      const p = clamp01(-top / Math.max(1, next.offsetTop - wrap.offsetTop - stage.offsetHeight));
+      const p = openingProgress(wrap, stage);
       // Setelah layar tertutup, panggung cukup berupa warna polos dan kanvasnya tidak perlu digambar.
       stage.toggleAttribute("data-closed", p >= 1);
+      stage.toggleAttribute("data-closing", p > 0.88);
       const moving = p !== previous || Math.abs(aim[0] - pointer[0]) + Math.abs(aim[1] - pointer[1]) > 0.01;
       // Saat halaman diam hanya awan yang bergerak, jadi 30 gambar per detik sudah cukup.
       if (!moving && last && now - last < 30) return;
@@ -108,6 +108,10 @@ export function Descent() {
       pointer[0] += (aim[0] - pointer[0]) * follow;
       pointer[1] += (aim[1] - pointer[1]) * follow;
       const dive = diveAt(p);
+      if (dive >= 0.8 !== sharp) {
+        sharp = !sharp;
+        layout();
+      }
       const swath = (1 - progress(p, 0.015, 0.06)) * progress(time, 0.6, 1.4);
       if (swath > 0) sweep(now, dt);
       scene.render({
@@ -193,6 +197,14 @@ export function Descent() {
       canvas.addEventListener("webglcontextlost", () => setMode("static"), { once: true, signal });
       setMode("live");
       sync();
+      if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+      // Versi tajam menyusul setelah adegan berjalan. Bila gagal, foto yang sudah ada tetap dipakai.
+      const crisp = await loadBitmap(`/orbit/jalan${size}-hd.webp`, signal).catch(() => null);
+      if (crisp && !signal.aborted) {
+        scene.sharpenRoad(crisp);
+        crisp.close();
+        previous = -1;
+      }
     })().catch(() => {
       if (!signal.aborted) setMode("static");
     });
@@ -225,7 +237,7 @@ export function Descent() {
       <span className={styles.stop} style={{ "--p": 0.545 } as React.CSSProperties} data-stop="Permukaan" />
       <span className={styles.stop} style={{ "--p": 0.84 } as React.CSSProperties} data-stop="Satu petak EuroSAT" />
 
-      <div ref={stageRef} className={styles.stage}>
+      <div ref={stageRef} className={styles.stage} data-stage>
         <picture>
           <source media="(max-width: 767px)" srcSet="/orbit/bumi-sm.webp" />
           <img
@@ -248,7 +260,7 @@ export function Descent() {
               Dari orbit, keduanya tinggal pita di petak 64 × 64 piksel. Uji bagaimana ResNet-18 dan MobileNetV2
               membedakannya, bersama delapan tutupan lahan lain.
             </p>
-            <div ref={actionsRef} className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div ref={actionsRef} className={`${styles.actions} flex flex-wrap items-center`}>
               <button type="button" className="btn btn-light" onClick={() => scrollToTarget("#klasifikasi")}>
                 <Roll>Coba klasifikasi</Roll>
               </button>
