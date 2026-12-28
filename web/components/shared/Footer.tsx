@@ -6,7 +6,7 @@ import { BrandMark } from "./BrandMark";
 
 export function Footer() {
   return (
-    <footer className="bg-ink text-paper">
+    <footer className="bg-ink text-paper" data-tone="dark">
       <div className="shell grid gap-x-16 gap-y-12 py-16 md:grid-cols-[1.3fr_1fr] md:py-20">
         <div>
           <p className="flex items-center gap-3 text-[clamp(26px,3vw,40px)] font-bold tracking-[-0.03em] [font-stretch:112%]">
@@ -50,8 +50,8 @@ export function Footer() {
             <dd>ResNet-18 dan MobileNetV2, dilatih dengan PyTorch, dijalankan dengan ONNX Runtime Web</dd>
           </div>
           <div>
-            <dt className="text-fog">Diorama</dt>
-            <dd>Ilustrasi orisinal, dimodelkan dan dirender dengan Blender</dd>
+            <dt className="text-fog">Gambar pendukung</dt>
+            <dd>Foto dari Unsplash. Blok jawaban adalah ilustrasi orisinal yang dirender dengan Blender.</dd>
           </div>
           <div>
             <dt className="text-fog">Skala satu petak</dt>

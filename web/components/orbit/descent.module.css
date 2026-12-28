@@ -1,0 +1,256 @@
+.wrap {
+  position: relative;
+  height: calc(100lvh + 270vh);
+  background: var(--ink-deep);
+  color: var(--paper);
+}
+
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: hidden;
+  background: var(--ink-deep);
+  touch-action: pan-y;
+}
+
+/* Tempat berhenti tombol altimeter di dalam adegan. */
+.stop {
+  position: absolute;
+  top: calc((100% - 100lvh) * var(--p));
+}
+
+.poster,
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.poster {
+  object-fit: cover;
+}
+
+.canvas {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.wrap[data-mode="live"] .canvas {
+  opacity: 1;
+}
+
+.hero {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding-bottom: calc(100lvh - 100svh);
+  background: linear-gradient(90deg, rgb(7 30 51 / 0.82), rgb(7 30 51 / 0.4) 48%, transparent 78%);
+  transform-origin: 20% 50%;
+}
+
+.title {
+  max-width: 7.2em;
+  font-size: clamp(64px, 8.6vw, 136px);
+  letter-spacing: -0.045em;
+  line-height: 0.96;
+}
+
+.lead {
+  max-width: 31em;
+  margin-top: clamp(18px, 3svh, 30px);
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: 1.5;
+}
+
+.panel {
+  position: absolute;
+  left: clamp(16px, 4.4vw, 60px);
+  bottom: calc(100lvh - 100svh + clamp(16px, 4svh, 44px));
+  z-index: 3;
+  width: min(440px, calc(100% - 32px));
+  border-radius: 18px;
+  padding: 22px 24px 24px;
+  background: var(--ink);
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.35s,
+    transform 0.5s var(--glide);
+  pointer-events: none;
+}
+
+.panel[data-on="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+.readout {
+  display: block;
+  font-size: clamp(40px, 4vw, 56px);
+}
+
+.caption {
+  display: block;
+  margin-top: 12px;
+  color: #d6e4ee;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.note {
+  position: absolute;
+  right: clamp(20px, 4.4vw, 60px);
+  bottom: calc(100lvh - 100svh + 16px);
+  z-index: 1;
+  border-radius: 6px;
+  padding: 3px 9px 4px;
+  background: rgb(7 30 51 / 0.72);
+  font-size: 13px;
+  transition: opacity 0.25s;
+}
+
+.note[data-on="false"] {
+  opacity: 0;
+}
+
+.still {
+  display: none;
+}
+
+/* Judul naik per bagian saat halaman dibuka. Hanya CSS, jadi tidak menunggu JavaScript. */
+@media (prefers-reduced-motion: no-preference) {
+  .title,
+  .lead,
+  .lead + div {
+    animation: lift 0.9s var(--glide) both;
+  }
+
+  .lead {
+    animation-delay: 0.1s;
+  }
+
+  .lead + div {
+    animation-delay: 0.18s;
+  }
+}
+
+@keyframes lift {
+  from {
+    opacity: 0;
+    transform: translateY(38px);
+  }
+}
+
+@media (max-width: 767px) {
+  .wrap {
+    height: calc(100lvh + 230vh);
+  }
+
+  .hero {
+    align-items: flex-end;
+    padding-bottom: calc(100lvh - 100svh + 56px);
+    background: linear-gradient(0deg, rgb(7 30 51 / 0.92), rgb(7 30 51 / 0.55) 48%, transparent 82%);
+  }
+
+  .title {
+    font-size: clamp(50px, 15.4vw, 84px);
+  }
+
+  .panel {
+    width: calc(100% - 92px);
+    padding: 18px 20px 20px;
+  }
+
+  .caption {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+
+  .note {
+    left: 20px;
+    right: auto;
+  }
+
+  .panel[data-on="true"] ~ .note {
+    opacity: 0;
+  }
+}
+
+/* Layar pendek (HP mendatar). */
+@media (max-height: 560px) {
+  .title {
+    font-size: 52px;
+  }
+
+  .lead {
+    margin-top: 12px;
+    font-size: 16px;
+  }
+}
+
+.wrap[data-mode="static"] {
+  height: auto;
+}
+
+.wrap[data-mode="static"] .stage {
+  position: relative;
+}
+
+.wrap[data-mode="static"] .canvas,
+.wrap[data-mode="static"] .panel,
+.wrap[data-mode="static"] .stop {
+  display: none;
+}
+
+.wrap[data-mode="static"] .still {
+  display: block;
+}
+
+.still {
+  background: var(--ink);
+  padding-block: clamp(40px, 7vw, 96px);
+}
+
+.still figure {
+  display: grid;
+  gap: 28px;
+}
+
+.still img {
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  border-radius: 6px;
+}
+
+@media (min-width: 900px) {
+  .still figure {
+    grid-template-columns: 560px 1fr;
+    align-items: end;
+    gap: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrap {
+    height: auto;
+  }
+
+  .stage {
+    position: relative;
+  }
+
+  .canvas,
+  .panel,
+  .stop {
+    display: none;
+  }
+
+  .still {
+    display: block;
+  }
+}

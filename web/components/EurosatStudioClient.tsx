@@ -5,11 +5,14 @@ import type { MetricsResponse, PredictionsFile, SampleItem } from "@/lib/types";
 import { FALLBACK_SAMPLES } from "@/lib/eurosat";
 import { fetchMetrics, fetchPredictions, fetchSamples } from "@/lib/api";
 import { useClassification } from "@/hooks/useClassification";
-import { Ascent } from "./ascent/Ascent";
 import { ClassificationWorkspace } from "./classifier/ClassificationWorkspace";
 import { EvaluationSection } from "./evaluation/EvaluationSection";
+import { Reticle } from "./motion/Reticle";
 import { SmoothScroll } from "./motion/SmoothScroll";
+import { TileWipe } from "./motion/TileWipe";
+import { Altimeter } from "./navigation/Altimeter";
 import { Navbar } from "./navigation/Navbar";
+import { Descent } from "./orbit/Descent";
 import { Footer } from "./shared/Footer";
 import { ClassGallery } from "./story/ClassGallery";
 import { GuessPatch } from "./story/GuessPatch";
@@ -54,13 +57,16 @@ export function EurosatStudioClient() {
       </a>
       <Navbar />
       <main>
-        <Ascent />
+        <Descent />
         <GuessPatch samples={samples} onTry={test} />
         <ClassGallery samples={samples} onSelect={test} />
         <ClassificationWorkspace samples={samples} session={session} />
         <EvaluationSection metrics={metrics} predictions={predictions} error={error} />
       </main>
       <Footer />
+      <Altimeter />
+      <TileWipe />
+      <Reticle />
     </>
   );
 }

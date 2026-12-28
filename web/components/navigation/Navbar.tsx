@@ -71,7 +71,7 @@ export function Navbar() {
 
   return (
     <>
-      <header className={styles.bar} data-solid={solid} data-hidden={hidden && !open}>
+      <header className={styles.bar} data-solid={solid} data-tone={solid ? "light" : "dark"} data-hidden={hidden && !open}>
         <div className="shell flex h-16 items-center justify-between gap-6">
           <a
             href="#beranda"

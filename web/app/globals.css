@@ -7,6 +7,7 @@
   1. Warna jenuh hanya dipakai untuk sepuluh kelas tutupan lahan dan skala Grad-CAM. Antarmuka selalu netral.
   2. Huruf piksel (.px) hanya dipakai untuk hal yang dihasilkan satelit atau model.
   3. Gerak menunjukkan perubahan: ketinggian, resolusi, urutan data, hasil.
+  4. Pergantian bagian memakai petak satelit (lib/tiles.ts). Yang dianimasikan hanya transform, opacity, dan clip-path.
 */
 :root {
   --haze: #d3e1ea;
@@ -35,7 +36,7 @@
 
 @layer base {
   html {
-    background-color: var(--haze);
+    background-color: var(--ink-deep);
     color: var(--ink);
     -webkit-text-size-adjust: 100%;
   }
@@ -139,7 +140,9 @@
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
+    translate: var(--pull-x, 0) var(--pull-y, 0);
     transition:
+      translate 0.4s var(--glide),
       transform 0.22s var(--glide),
       box-shadow 0.22s var(--glide),
       background-color 0.2s;
@@ -162,6 +165,34 @@
     box-shadow: 0 5px 0 var(--side);
     cursor: progress;
     opacity: 0.72;
+  }
+
+  /* Teks bergulir ke salinannya; keduanya sama supaya tombol tidak berubah arti. */
+  .roll {
+    display: block;
+    overflow: hidden;
+    line-height: 1.6;
+  }
+
+  .roll > span {
+    position: relative;
+    display: block;
+    transition: transform 0.5s var(--glide);
+  }
+
+  .roll > span::after {
+    content: attr(data-text) / "";
+    position: absolute;
+    left: 0;
+    top: 100%;
+    width: 100%;
+    text-align: center;
+  }
+
+  @media (hover: hover) {
+    .btn:hover:not(:disabled) .roll > span {
+      transform: translateY(-100%);
+    }
   }
 
   .btn-light {
@@ -309,6 +340,33 @@ html.lenis body {
   .reveal {
     animation: reveal 0.4s var(--glide) both;
     animation-delay: var(--delay, 0s);
+  }
+}
+
+/* Judul bagian tersingkap mengikuti guliran. Tanpa JavaScript; browser lama langsung menampilkannya. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .title,
+    .title + p {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: cover 2% cover 26%;
+    }
+
+    .title + p {
+      animation-range: cover 5% cover 30%;
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    clip-path: inset(-12% -4% 112% -4%);
+    transform: translateY(56px);
+  }
+  to {
+    clip-path: inset(-12% -4% -12% -4%);
+    transform: none;
   }
 }
 

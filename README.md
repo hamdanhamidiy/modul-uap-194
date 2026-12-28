@@ -17,7 +17,7 @@ Citra satelit membantu mengenali tutupan lahan. Pada potongan citra kecil, dua o
 3. Bandingkan kelas teratas, probabilitas, dan kesesuaiannya dengan label asli. Lihat **Grad-CAM** di bawahnya untuk mengetahui area citra yang mendukung jawaban setiap model. Buka **Lihat semua kelas** atau **Unduh hasil JSON**.
 4. Buka [Evaluasi](https://eurosat-studio.vercel.app/#evaluasi) untuk melihat peta 4.050 tebakan, matriks kekeliruan, skor per kelas, kurva pelatihan, protokol, serta CSV hasil eksperimen.
 
-> Setiap model memberi satu prediksi untuk keseluruhan citra. Diorama di halaman adalah ilustrasi, bukan data EuroSAT dan bukan hasil prediksi. Skor *softmax* menunjukkan probabilitas keluaran model untuk satu masukan. Akurasi uji dihitung dari seluruh data uji.
+> Setiap model memberi satu prediksi untuk keseluruhan citra. Foto pemandangan dan blok kelas di halaman adalah ilustrasi, bukan data EuroSAT dan bukan hasil prediksi. Skor *softmax* menunjukkan probabilitas keluaran model untuk satu masukan. Akurasi uji dihitung dari seluruh data uji.
 
 ## Dataset dan pembagian data
 
@@ -134,20 +134,39 @@ python -m streamlit run app.py
 
 ## Tampilan dan aset visual
 
-Halaman dibuka dengan diorama 5 × 3 petak. Saat digulir, kamera naik sampai tegak lurus di atasnya, lalu gambar direkam menjadi piksel 10 meter sehingga setiap petak menjadi 64 × 64 piksel seperti citra EuroSAT. Tiga aturan menjaga tampilannya konsisten:
+Halaman dibuka dari orbit. Saat digulir, kamera turun menembus awan sampai 300 meter di atas simpang jalan raya, lalu gambar direkam menjadi piksel dan satu petak 64 × 64 piksel ditegaskan. Di galeri kelas, garis pindai mengubah foto setiap kelas menjadi citra EuroSAT aslinya. Tiga aturan menjaga tampilannya konsisten:
 
 - Warna jenuh hanya dipakai untuk sepuluh kelas dan skala Grad-CAM. Antarmuka lainnya netral.
 - Huruf piksel hanya dipakai untuk hal yang dihasilkan satelit atau model.
-- Gerak menunjukkan perubahan ketinggian, resolusi, urutan data, atau hasil. Pengunjung yang mematikan animasi mendapat versi diam.
+- Gerak menunjukkan perubahan ketinggian, resolusi, urutan data, atau hasil. Pengunjung yang mematikan animasi atau memakai perangkat tanpa WebGL2 mendapat versi diam.
 
 | Bagian | Berkas |
 |---|---|
 | Warna, huruf, tombol | [globals.css](web/app/globals.css) |
-| Adegan pembuka (Three.js) | [ascent/](web/components/ascent/) |
+| Adegan pembuka (satu shader WebGL2) | [orbit/](web/components/orbit/) |
+| Kursor bidik dan transisi petak | [motion/](web/components/motion/) |
+| Altimeter (tombol naik dan turun) | [Altimeter.tsx](web/components/navigation/Altimeter.tsx) |
+| Pembuka lama (Three.js), tidak dipakai lagi | [ascent/](web/components/ascent/) |
 | Peta tebakan dan grafik | [evaluation/](web/components/evaluation/) |
 | Sumber diorama (Blender) | [tools/diorama/](tools/diorama/) |
 
-Sepuluh blok kelas dan papan pembuka adalah ilustrasi orisinal yang dimodelkan lewat skrip Python dan dirender dengan Blender. Untuk membuatnya ulang, gunakan Python 3.13:
+Foto di `web/public/orbit` dan `web/public/foto` berasal dari Unsplash (Lisensi Unsplash). ID fotonya:
+
+| Berkas | ID foto Unsplash |
+|---|---|
+| orbit/bumi | 1446776811953-b23d57bd21aa |
+| orbit/jalan, foto/Highway | 1465447142348-e9952c393450 |
+| foto/AnnualCrop | 1560493676-04071c5f467b |
+| foto/Forest | 1473773508845-188df298d2d1 |
+| foto/HerbaceousVegetation | 1470071459604-3b5ec3a7fe05 |
+| foto/Industrial | 1565793298595-6a879b1d9492 |
+| foto/Pasture | 1500595046743-cd271d694d30 |
+| foto/PermanentCrop | 1596142332133-327e2a0ff006 |
+| foto/Residential | 1524813686514-a57563d77965 |
+| foto/River | 1437482078695-73f5ca6c96e2 |
+| foto/SeaLake | 1505142468610-359e7d316be0 |
+
+Sepuluh blok kelas dan papan pembuka lama adalah ilustrasi orisinal yang dimodelkan lewat skrip Python dan dirender dengan Blender. Untuk membuatnya ulang, gunakan Python 3.13:
 
 ```bash
 python -m pip install bpy==5.3.1 cairocffi numpy pillow

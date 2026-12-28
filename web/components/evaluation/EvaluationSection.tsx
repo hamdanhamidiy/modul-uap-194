@@ -46,7 +46,7 @@ export function EvaluationSection({ metrics, predictions, error }: EvaluationSec
 
   if (!metrics || !rn || !mn) {
     return (
-      <section id="evaluasi" aria-labelledby="evaluasi-judul" className="min-h-[80vh] bg-paper">
+      <section id="evaluasi" aria-labelledby="evaluasi-judul" className="min-h-[80vh] bg-paper" data-stop="Hasil uji">
         <div className="shell py-20 md:py-28">
           <h2 id="evaluasi-judul" className="title">
             Hasil uji
@@ -65,7 +65,7 @@ export function EvaluationSection({ metrics, predictions, error }: EvaluationSec
   const difference = Math.abs(rn[metric] - mn[metric]) * 100;
 
   return (
-    <section id="evaluasi" aria-labelledby="evaluasi-judul" className="bg-paper">
+    <section id="evaluasi" aria-labelledby="evaluasi-judul" className="bg-paper" data-stop="Hasil uji">
       <div className="shell py-20 md:py-28">
         <div className="max-w-[54rem]">
           <h2 id="evaluasi-judul" className="title">

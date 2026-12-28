@@ -43,7 +43,7 @@ export function Results({ status, input, prediction, resultVersion, download, on
   const result = prediction && (status === "success" || busy) ? prediction : null;
 
   return (
-    <div className={styles.results} data-busy={busy}>
+    <div className={styles.results} data-busy={busy} data-tone="light">
       <Headline status={status} input={input} result={result} download={download} />
 
       <div className={styles.models}>

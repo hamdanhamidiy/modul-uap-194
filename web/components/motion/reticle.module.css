@@ -1,0 +1,60 @@
+.reticle {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  color: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.25s,
+    color 0.25s;
+}
+
+.reticle[data-on="true"] {
+  opacity: 1;
+}
+
+.reticle[data-tone="dark"] {
+  color: var(--paper);
+}
+
+/* Siku kiri atas; tiga sudut lain adalah siku yang sama, diputar 90 derajat. */
+.reticle span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+
+.reticle span::before,
+.reticle span::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 14px;
+  height: 2.5px;
+  background: currentColor;
+  transform: scaleX(0.55);
+  transform-origin: 0 0;
+  transition: transform 0.3s var(--glide);
+}
+
+.reticle span::after {
+  width: 2.5px;
+  height: 14px;
+  transform: scaleY(0.55);
+}
+
+.reticle[data-locked="true"] span::before,
+.reticle[data-locked="true"] span::after {
+  transform: none;
+}
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .reticle {
+    display: none;
+  }
+}

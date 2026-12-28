@@ -56,6 +56,15 @@ export function drawHeatmap(canvas: HTMLCanvasElement, map: number[]) {
   ctx.putImageData(image, 0, 0);
 }
 
+/** Titik dukungan terkuat dalam koordinat 0..1 citra. */
+export function peakPoint(map: number[]): [number, number] | null {
+  const values = normalizeCam(map);
+  if (!values) return null;
+  const side = Math.sqrt(values.length);
+  const at = values.indexOf(1);
+  return [((at % side) + 0.5) / side, (Math.floor(at / side) + 0.5) / side];
+}
+
 /** Letak dukungan terkuat dalam kata, untuk keterangan dan pembaca layar. */
 export function peakPosition(map: number[]): string | null {
   const values = normalizeCam(map);

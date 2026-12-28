@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import type { DemoStatus, SelectedInput } from "@/lib/types";
 import { formatBytes, formatInteger } from "@/lib/eurosat";
+import { Roll } from "@/components/shared/Roll";
 import styles from "./classifier.module.css";
 
 interface ViewerProps {
@@ -66,7 +67,7 @@ export function Viewer({
             <span className="mt-2 text-fog">JPG atau PNG, paling besar 5 MB</span>
           </button>
         )}
-        {loading ? <span className={styles.kernel} aria-hidden="true" /> : null}
+        {loading ? <span className={styles.sweep} aria-hidden="true" /> : null}
         {dragging ? <span className={styles.dropHint}>Lepaskan untuk memakai citra ini</span> : null}
       </div>
 
@@ -82,7 +83,7 @@ export function Viewer({
           </p>
           <div className={styles.actions}>
             <button type="button" onClick={onAnalyze} disabled={loading} aria-busy={loading} className="btn btn-light">
-              {loading ? "Menganalisis…" : status === "success" ? "Analisis ulang" : "Analisis citra"}
+              <Roll>{loading ? "Menganalisis…" : status === "success" ? "Analisis ulang" : "Analisis citra"}</Roll>
             </button>
             <button type="button" onClick={onClear} className="link">
               Hapus

@@ -24,7 +24,7 @@ export function ClassificationWorkspace({ samples, session }: ClassificationWork
   };
 
   return (
-    <section id="klasifikasi" aria-labelledby="klasifikasi-judul" className="bg-haze">
+    <section id="klasifikasi" aria-labelledby="klasifikasi-judul" className="bg-haze" data-stop="Klasifikasi">
       {/* Tautan lama #demo tetap berfungsi. */}
       <span id="demo" className="sr-only" />
       <input
@@ -54,7 +54,7 @@ export function ClassificationWorkspace({ samples, session }: ClassificationWork
           </p>
         </div>
 
-        <div id="alat-uji" className={styles.tool}>
+        <div id="alat-uji" className={styles.tool} data-tone="dark">
           <SamplePicker
             samples={samples}
             activeId={session.selectedInput?.sampleId}

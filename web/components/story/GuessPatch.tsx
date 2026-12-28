@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, X } from "lucide-react";
 import type { ModelName, SampleItem } from "@/lib/types";
 import { classTile, formatProbability, getClassGloss, MODEL_DISPLAY_NAME } from "@/lib/eurosat";
+import { Roll } from "@/components/shared/Roll";
 import styles from "./guess.module.css";
 
 const MODELS: ModelName[] = ["ResNet18", "MobileNetV2"];
@@ -36,7 +37,7 @@ export function GuessPatch({ samples, onTry }: GuessPatchProps) {
   const river = pair.find((s) => s.class_name === "River")!;
 
   return (
-    <section aria-labelledby="tebak-judul" className="bg-ink text-paper">
+    <section id="tebak" aria-labelledby="tebak-judul" className="bg-ink text-paper" data-tone="dark" data-stop="Tebak petak">
       <div className="shell grid gap-x-16 gap-y-10 py-20 md:py-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
         <div>
           <h2 id="tebak-judul" className="title">
@@ -50,7 +51,7 @@ export function GuessPatch({ samples, onTry }: GuessPatchProps) {
           {answered ? (
             <div className="reveal mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
               <button type="button" className="btn btn-light" onClick={() => onTry(river)}>
-                Uji petak ini sendiri
+                <Roll>Uji petak ini sendiri</Roll>
               </button>
               <button type="button" className="link" onClick={() => setPicked(null)}>
                 Tebak lagi

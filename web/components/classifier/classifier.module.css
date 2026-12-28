@@ -176,36 +176,21 @@
   pointer-events: none;
 }
 
-/* Jendela kecil yang menyapu citra langkah demi langkah, seperti konvolusi pertama ResNet-18. */
-.kernel {
+/* Garis pindai yang menyapu citra selama kedua model bekerja. */
+.sweep {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 12.5%;
-  height: 12.5%;
-  box-shadow:
-    0 0 0 3px #fff,
-    0 0 0 2000px rgb(7 30 51 / 0.42);
-  animation:
-    kernel-x 0.88s steps(7, jump-none) infinite,
-    kernel-y 7.04s steps(8, jump-none) infinite;
+  inset: 0;
+  border-bottom: 3px solid #fff;
+  background: linear-gradient(0deg, rgb(190 226 255 / 0.5), transparent 38%);
+  animation: sweep 1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
-@keyframes kernel-x {
+@keyframes sweep {
   from {
-    left: 0;
+    transform: translateY(-100%);
   }
   to {
-    left: 87.5%;
-  }
-}
-
-@keyframes kernel-y {
-  from {
-    top: 0;
-  }
-  to {
-    top: 87.5%;
+    transform: translateY(0);
   }
 }
 
@@ -313,11 +298,14 @@
 
 /* Model menerima citra yang diregangkan menjadi persegi, jadi citra di sini ditampilkan sama. */
 .camFrame {
+  --size: 0.46;
+  container-type: size;
   position: relative;
   aspect-ratio: 1;
   max-width: 300px;
   overflow: hidden;
   border-radius: 4px;
+  touch-action: manipulation;
 }
 
 .camFrame img,
@@ -326,6 +314,40 @@
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+/* Lensa di kedua citra selalu di posisi yang sama. --lx dan --ly (0..1) diatur di .camGrid. */
+.camFrame[data-lens="true"] {
+  cursor: grab;
+  user-select: none;
+}
+
+.camFrame[data-lens="true"] canvas {
+  clip-path: circle(calc(var(--size) * 50%) at calc(var(--lx) * 100%) calc(var(--ly) * 100%));
+}
+
+.lens {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--size) * 100%);
+  height: calc(var(--size) * 100%);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 3px #fff,
+    0 3px 14px rgb(7 30 51 / 0.45);
+  cursor: inherit;
+  touch-action: none;
+  transform: translate(calc((var(--lx) - var(--size) / 2) * 100cqw), calc((var(--ly) - var(--size) / 2) * 100cqw));
+}
+
+.lens:active {
+  cursor: grabbing;
+}
+
+.lens:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 0;
 }
 
 .camControls {

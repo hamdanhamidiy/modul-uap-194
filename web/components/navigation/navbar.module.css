@@ -2,14 +2,16 @@
   position: fixed;
   inset: 0 0 auto;
   z-index: 50;
-  color: var(--ink);
+  color: var(--paper);
   transition:
     transform 0.42s var(--glide),
+    color 0.25s,
     background-color 0.25s;
 }
 
 .bar[data-solid="true"] {
   background: rgb(255 255 255 / 0.96);
+  color: var(--ink);
 }
 
 .bar[data-hidden="true"]:not(:focus-within) {

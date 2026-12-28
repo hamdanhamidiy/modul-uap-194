@@ -1,61 +1,95 @@
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 32px 16px;
-  margin-top: clamp(32px, 5vw, 64px);
+.section {
+  position: relative;
+  background: var(--paper);
 }
 
-/* Kolom flex, karena tombol yang diregangkan grid menengahkan isinya secara vertikal. */
+.intro {
+  padding: 80px clamp(20px, 4.4vw, 60px) 0;
+}
+
+.list {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  margin-top: 36px;
+  padding: 0 clamp(20px, 4.4vw, 60px) 48px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+.card {
+  --scan: 1;
+  width: min(64vw, 300px);
+  flex: none;
+  scroll-snap-align: center;
+}
+
+/* Kolom flex, karena tombol yang diregangkan menengahkan isinya secara vertikal. */
 .cell {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100%;
-  border-radius: 12px;
   text-align: left;
   cursor: pointer;
 }
 
 .view {
-  container-type: inline-size;
   position: relative;
-  flex: none;
+  display: block;
   width: 100%;
-  aspect-ratio: 480 / 374;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--mist);
+  transition: transform 0.5s var(--glide);
 }
 
-.tile {
+.photo,
+.seen,
+.seen img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  transition:
-    transform 0.55s var(--glide),
-    opacity 0.4s;
+  object-fit: cover;
 }
 
-/* Ukuran asli: 64 piksel citra menempati 64 piksel layar. */
-.patch {
+.photo {
+  transition: transform 0.9s var(--glide);
+}
+
+.seen {
+  clip-path: inset(0 calc((1 - var(--scan)) * 100%) 0 0);
+}
+
+.beam {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 64px;
-  height: 64px;
-  border-radius: 2px;
-  box-shadow: 0 0 0 4px var(--paper);
-  transform-origin: 50% 50%;
-  transition:
-    transform 0.55s var(--glide),
-    box-shadow 0.4s;
+  inset: 0;
+  overflow: hidden;
+  transform: translateX(calc(var(--scan) * 100%));
+}
+
+.beam::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: #fff;
+  box-shadow: 0 0 18px 4px rgb(255 255 255 / 0.7);
 }
 
 .name {
   display: block;
-  margin-top: 14px;
-  font-size: 18px;
-  font-stretch: 108%;
+  margin-top: 16px;
+  font-size: 21px;
+  font-stretch: 110%;
   font-weight: 640;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   line-height: 1.2;
 }
 
@@ -67,35 +101,94 @@
   line-height: 1.42;
 }
 
-@media (min-width: 600px) {
-  .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 40px 28px;
-  }
-}
-
-@media (min-width: 900px) {
-  .grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 56px 28px;
-  }
-}
-
-/* Citra asli terangkat dari sudut ke tengah, bloknya turun ke belakang: dari dekat ke orbit. */
 @media (hover: hover) {
-  .cell:hover .patch,
-  .cell:focus-visible .patch {
-    box-shadow: 0 0 0 2px var(--paper);
-    transform: translate(calc(-50cqw + 50%), calc(-39cqw + 50%)) scale(2.35);
+  .cell:hover .view {
+    transform: scale(0.975);
   }
 
-  .cell:hover .tile,
-  .cell:focus-visible .tile {
-    opacity: 0.5;
-    transform: translateY(5%) scale(0.94);
+  .cell:hover .photo {
+    transform: scale(1.07);
+  }
+}
+
+.cell:active .view {
+  transform: scale(0.955);
+}
+
+.wipe {
+  display: none;
+}
+
+.seam {
+  display: block;
+  width: 100%;
+  height: 34vh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seam {
+    display: none;
   }
 
-  .cell:active .patch {
-    transform: translate(calc(-50cqw + 50%), calc(-39cqw + 50%)) scale(2.2);
+  .list {
+    padding-bottom: 80px;
+  }
+}
+
+/* Layar lebar: halaman tertahan dan guliran menggeser jalur ke samping. Syaratnya sama dengan PINNED. */
+@media (min-width: 1000px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  .section {
+    height: 330vh;
+  }
+
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: clip;
+  }
+
+  .track {
+    position: relative;
+    display: flex;
+    width: max-content;
+    height: 100%;
+    align-items: center;
+    will-change: transform;
+  }
+
+  .intro {
+    width: 44vw;
+    padding: 0 5vw 0 max(clamp(20px, 4.4vw, 60px), calc((100vw - 1240px) / 2));
+  }
+
+  /* Judulnya sudah harus utuh saat halaman mulai tertahan. */
+  .track .intro > * {
+    animation: none;
+  }
+
+  .list {
+    position: static;
+    gap: 28px;
+    overflow: visible;
+    margin: 0;
+    padding: 0 46vw 0 0;
+  }
+
+  .card {
+    width: min(46vh, 30vw);
+  }
+
+  .wipe {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .seam {
+    display: none;
   }
 }
