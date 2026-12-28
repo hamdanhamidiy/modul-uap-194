@@ -17,7 +17,14 @@ export interface SceneState {
   /** Petak penutup menuju bagian berikutnya. */
   wipe: number;
   pointer: [number, number];
+  /** Kekuatan bingkai pindai di atas Bumi, 0 berarti tidak terlihat. */
+  swath: number;
+  /** Jejak bingkai pindai, x dan y dalam piksel CSS, dari yang terbaru. */
+  trail: Float32Array;
 }
+
+/** Banyaknya titik jejak di belakang bingkai pindai. */
+export const TRAIL = 6;
 
 const VERTEX = /* glsl */ `#version 300 es
 void main() {
@@ -29,6 +36,8 @@ const FRAGMENT = /* glsl */ `#version 300 es
 precision highp float;
 uniform vec2 uRes, uPointer;
 uniform float uPx, uTile, uAspect, uTime, uDive, uScan, uPatch, uWipe;
+uniform float uSwath, uSide;
+uniform vec2 uTrail[6];
 uniform sampler2D uEarth, uRoad, uCloud;
 out vec4 color;
 
@@ -38,6 +47,18 @@ const vec3 INK = vec3(0.047, 0.169, 0.271);
 vec2 cover(vec2 p) {
   float s = uRes.x / uRes.y;
   return p * (s > uAspect ? vec2(1.0, uAspect / s) : vec2(s / uAspect, 1.0)) + 0.5;
+}
+
+vec2 earthUv(vec2 p, float zoom) {
+  vec2 focus = vec2(-0.06, 0.12);
+  return cover((p - focus) / zoom + focus + uPointer * 0.006);
+}
+
+// Ambang 0..1 yang tersebar rata di tiap 4 x 4 piksel, sama dengan lib/tiles.ts.
+float bayer(vec2 cell) {
+  ivec2 c = ivec2(cell) & 3;
+  int m = c.x ^ c.y;
+  return float(((m & 1) << 3) | ((c.y & 1) << 2) | (m & 2) | ((c.y & 2) >> 1)) / 16.0;
 }
 
 vec2 roadUv(vec2 p, float near) {
@@ -59,10 +80,30 @@ void main() {
   if (uDive < 0.53) {
     float t = clamp(uDive / 0.55, 0.0, 1.0);
     float zoom = exp(t * t * 1.9);
-    vec2 focus = vec2(-0.06, 0.12);
-    c = texture(uEarth, cover((p - focus) / zoom + focus + uPointer * 0.006)).rgb;
+    c = texture(uEarth, earthUv(p, zoom)).rgb;
     float veil = texture(uCloud, q * 0.5 / zoom + vec2(uTime * 0.002, 0.0)).r;
     c += smoothstep(0.6, 1.0, veil) * 0.13 * min(1.0, uTime * 0.4);
+
+    // Bingkai pindai: di dalamnya Bumi tampak sebagai piksel, dan jejaknya larut kembali menjadi foto.
+    if (uSwath > 0.0) {
+      float cell = uSide * uPx / 12.0;
+      vec2 id = floor(frag / cell);
+      vec2 mid = (id + 0.5) * cell;
+      float seen = 0.0;
+      for (int i = 0; i < 6; i++) {
+        vec2 d = abs(mid - uTrail[i] * uPx);
+        if (max(d.x, d.y) < uSide * uPx * 0.5) seen = max(seen, 1.0 - float(i) / 6.0);
+      }
+      if (seen * uSwath > bayer(id)) {
+        vec2 uv = earthUv(mid / uRes - 0.5, zoom);
+        float texels = cell / uRes.x * float(textureSize(uEarth, 0).x) / zoom;
+        c = textureLod(uEarth, uv, log2(max(texels, 1.0))).rgb * 1.12 + 0.02;
+      }
+      vec2 d = abs(frag - uTrail[0] * uPx);
+      float edge = abs(max(d.x, d.y) - uSide * uPx * 0.5);
+      float corner = step(uSide * uPx * 0.32, min(d.x, d.y));
+      c = mix(c, vec3(1.0), step(edge, 1.25 * uPx) * corner * uSwath);
+    }
   }
   if (uDive > 0.47) {
     vec3 ground = texture(uRoad, roadUv(p, near)).rgb;
@@ -113,9 +154,8 @@ void main() {
   if (uWipe > 0.0) {
     vec2 grid = ceil(uRes / uTile);
     vec2 id = floor(frag / uTile);
-    float share = clamp((uWipe * (grid.x + grid.y + 2.0) - id.x - (grid.y - 1.0 - id.y)) / 4.0, 0.0, 1.0);
-    vec2 inside = abs(fract(frag / uTile) - 0.5);
-    if (max(inside.x, inside.y) <= share * 0.5) c = INK;
+    float share = clamp((uWipe * (grid.x + grid.y + 3.0) - id.x - (grid.y - 1.0 - id.y)) / 5.0, 0.0, 1.0);
+    if (share > bayer(floor(fract(frag / uTile) * 4.0))) c = INK;
   }
   color = vec4(c, 1.0);
 }`;
@@ -131,6 +171,9 @@ const UNIFORMS = [
   "uScan",
   "uPatch",
   "uWipe",
+  "uSwath",
+  "uSide",
+  "uTrail",
   "uEarth",
   "uRoad",
   "uCloud",
@@ -190,15 +233,18 @@ export class OrbitScene {
     this.gl.uniform2f(this.at.uRes, this.canvas.width, this.canvas.height);
     this.gl.uniform1f(this.at.uPx, dpr);
     this.gl.uniform1f(this.at.uTile, tile * dpr);
+    this.gl.uniform1f(this.at.uSide, Math.max(108, Math.min(width, height) * 0.2));
   }
 
-  render({ time, dive, scan, patch, wipe, pointer }: SceneState) {
+  render({ time, dive, scan, patch, wipe, pointer, swath, trail }: SceneState) {
     const { gl, at } = this;
     gl.uniform1f(at.uTime, time);
     gl.uniform1f(at.uDive, dive);
     gl.uniform1f(at.uScan, scan);
     gl.uniform1f(at.uPatch, patch);
     gl.uniform1f(at.uWipe, wipe);
+    gl.uniform1f(at.uSwath, swath);
+    gl.uniform2fv(at.uTrail, trail);
     gl.uniform2f(at.uPointer, pointer[0], pointer[1]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

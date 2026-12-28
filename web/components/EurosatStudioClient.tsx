@@ -7,6 +7,7 @@ import { fetchMetrics, fetchPredictions, fetchSamples } from "@/lib/api";
 import { useClassification } from "@/hooks/useClassification";
 import { ClassificationWorkspace } from "./classifier/ClassificationWorkspace";
 import { EvaluationSection } from "./evaluation/EvaluationSection";
+import { ExploreMalang } from "./explore/ExploreMalang";
 import { Reticle } from "./motion/Reticle";
 import { SmoothScroll } from "./motion/SmoothScroll";
 import { TileWipe } from "./motion/TileWipe";
@@ -61,6 +62,7 @@ export function EurosatStudioClient() {
         <GuessPatch samples={samples} onTry={test} />
         <ClassGallery samples={samples} onSelect={test} />
         <ClassificationWorkspace samples={samples} session={session} />
+        <ExploreMalang onTry={(file) => void session.selectFile(file, true)} />
         <EvaluationSection metrics={metrics} predictions={predictions} error={error} />
       </main>
       <Footer />

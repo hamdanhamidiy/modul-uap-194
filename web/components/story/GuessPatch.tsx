@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, X } from "lucide-react";
 import type { ModelName, SampleItem } from "@/lib/types";
 import { classTile, formatProbability, getClassGloss, MODEL_DISPLAY_NAME } from "@/lib/eurosat";
+import { Duel } from "./Duel";
 import { Roll } from "@/components/shared/Roll";
 import styles from "./guess.module.css";
 
@@ -28,6 +29,7 @@ function describeMistakes(pair: SampleItem[]): string {
 
 export function GuessPatch({ samples, onTry }: GuessPatchProps) {
   const [picked, setPicked] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
   const pair = samples.filter((s) => s.group === "sulit").reverse();
   if (pair.length < 2) return null;
 
@@ -35,6 +37,8 @@ export function GuessPatch({ samples, onTry }: GuessPatchProps) {
   const answered = choice !== undefined;
   const right = choice?.class_name === "River";
   const river = pair.find((s) => s.class_name === "River")!;
+
+  if (playing) return <Duel samples={samples} onClose={() => setPlaying(false)} />;
 
   return (
     <section id="tebak" aria-labelledby="tebak-judul" className="bg-ink text-paper" data-tone="dark" data-stop="Tebak petak">
@@ -50,11 +54,11 @@ export function GuessPatch({ samples, onTry }: GuessPatchProps) {
           </p>
           {answered ? (
             <div className="reveal mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <button type="button" className="btn btn-light" onClick={() => onTry(river)}>
-                <Roll>Uji petak ini sendiri</Roll>
+              <button type="button" className="btn btn-light" onClick={() => setPlaying(true)}>
+                <Roll>Adu tebak 8 petak</Roll>
               </button>
-              <button type="button" className="link" onClick={() => setPicked(null)}>
-                Tebak lagi
+              <button type="button" className="link" onClick={() => onTry(river)}>
+                Uji petak ini sendiri
               </button>
             </div>
           ) : null}

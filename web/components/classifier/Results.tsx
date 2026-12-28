@@ -15,6 +15,7 @@ import {
 } from "@/lib/eurosat";
 import { AllClasses } from "./AllClasses";
 import { GradCam } from "./GradCam";
+import { StressTest } from "./StressTest";
 import styles from "./classifier.module.css";
 
 const MODELS: ModelName[] = ["ResNet18", "MobileNetV2"];
@@ -66,6 +67,7 @@ export function Results({ status, input, prediction, resultVersion, download, on
       </div>
 
       {result && input ? <GradCam key={resultVersion} prediction={result} input={input} /> : null}
+      {result && input ? <StressTest key={`uji-${resultVersion}`} prediction={result} input={input} /> : null}
 
       {result ? (
         <div className="mt-auto pt-7">

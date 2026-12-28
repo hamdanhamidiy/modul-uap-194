@@ -51,7 +51,10 @@ export function Footer() {
           </div>
           <div>
             <dt className="text-fog">Gambar pendukung</dt>
-            <dd>Foto dari Unsplash. Blok jawaban adalah ilustrasi orisinal yang dirender dengan Blender.</dd>
+            <dd>
+              Foto udara kelas: LINZ Data Service, CC BY 4.0. Peta Malang: data Copernicus Sentinel 2021 yang diolah.
+              Foto pembuka: Unsplash. Blok jawaban dirender dengan Blender.
+            </dd>
           </div>
           <div>
             <dt className="text-fog">Skala satu petak</dt>

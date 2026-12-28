@@ -50,6 +50,8 @@
 }
 
 .photo,
+.coarse,
+.coarse img,
 .seen,
 .seen img {
   position: absolute;
@@ -59,12 +61,19 @@
   object-fit: cover;
 }
 
-.photo {
-  transition: transform 0.9s var(--glide);
+/* Foto dan versi 10 meternya mengecil bersama, seolah kamera naik ke orbit. */
+.photo,
+.coarse img {
+  transform: scale(calc(1.32 - 0.32 * var(--scan)));
 }
 
-.seen {
+.coarse {
   clip-path: inset(0 calc((1 - var(--scan)) * 100%) 0 0);
+}
+
+/* Petak asli menyusul 45% di belakang garis pindai. */
+.seen {
+  clip-path: inset(0 calc((1 - (var(--scan) * 1.45 - 0.45)) * 100%) 0 0);
 }
 
 .beam {
@@ -105,10 +114,6 @@
   .cell:hover .view {
     transform: scale(0.975);
   }
-
-  .cell:hover .photo {
-    transform: scale(1.07);
-  }
 }
 
 .cell:active .view {
@@ -138,7 +143,13 @@
 /* Layar lebar: halaman tertahan dan guliran menggeser jalur ke samping. Syaratnya sama dengan PINNED. */
 @media (min-width: 1000px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   .section {
-    height: 330vh;
+    height: 370vh;
+    margin-bottom: -55vh;
+  }
+
+  .section + * {
+    position: relative;
+    z-index: 1;
   }
 
   .stage {
@@ -175,8 +186,10 @@
     padding: 0 46vw 0 0;
   }
 
+  /* Kartu datang sedikit lebih rendah lalu sejajar saat terpindai. */
   .card {
     width: min(46vh, 30vw);
+    transform: translateY(calc((1 - var(--scan)) * 34px));
   }
 
   .wipe {
@@ -190,5 +203,12 @@
 
   .seam {
     display: none;
+  }
+}
+
+/* Tanpa animasi, ketiga tahapnya tampil berdampingan: petak EuroSAT, piksel 10 meter, lalu foto. */
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    --scan: 0.64;
   }
 }

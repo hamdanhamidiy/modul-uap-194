@@ -1,6 +1,6 @@
 .tool {
   margin-top: clamp(28px, 4vw, 52px);
-  overflow: hidden;
+  overflow: clip;
   border-radius: 20px;
   background: var(--ink);
   color: var(--paper);
@@ -468,6 +468,15 @@
   .info {
     justify-content: flex-start;
     gap: 20px;
+  }
+
+  /* Citra asli ikut turun, jadi tetap bisa dibandingkan dengan Grad-CAM dan uji ketahanan. */
+  @media (min-height: 720px) {
+    .viewer {
+      position: sticky;
+      top: 72px;
+      align-self: start;
+    }
   }
 
   .file {

@@ -5,7 +5,7 @@ import { altitudeKm, diveAt, formatAltitude } from "@/lib/altitude";
 import { clamp01, prefersReducedMotion, progress, scrollToTarget } from "@/lib/animation";
 import { tileSize } from "@/lib/tiles";
 import { Roll } from "@/components/shared/Roll";
-import { OrbitScene } from "./scene";
+import { OrbitScene, TRAIL } from "./scene";
 import styles from "./descent.module.css";
 
 type Mode = "loading" | "live" | "static";
@@ -67,6 +67,10 @@ export function Descent() {
     let previous = -1;
     let quality = 1;
     let slow = 0;
+    // Bingkai pindai melintas sendiri di jalur orbit, dan mengikuti kursor selama kursor bergerak.
+    const trail = new Float32Array(TRAIL * 2);
+    const cursor = { x: 0, y: 0, until: 0 };
+    let laid = 0;
 
     const layout = () => {
       const { clientWidth: w, clientHeight: h } = stage;
@@ -79,7 +83,12 @@ export function Descent() {
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (!scene) return;
-      const p = clamp01(-wrap.getBoundingClientRect().top / Math.max(1, wrap.offsetHeight - stage.offsetHeight));
+      // Adegan selesai tepat saat bagian berikutnya menyentuh tepi bawah layar.
+      const next = wrap.nextElementSibling as HTMLElement;
+      const top = wrap.getBoundingClientRect().top;
+      const p = clamp01(-top / Math.max(1, next.offsetTop - wrap.offsetTop - stage.offsetHeight));
+      // Setelah layar tertutup, panggung cukup berupa warna polos dan kanvasnya tidak perlu digambar.
+      stage.toggleAttribute("data-closed", p >= 1);
       const moving = p !== previous || Math.abs(aim[0] - pointer[0]) + Math.abs(aim[1] - pointer[1]) > 0.01;
       // Saat halaman diam hanya awan yang bergerak, jadi 30 gambar per detik sudah cukup.
       if (!moving && last && now - last < 30) return;
@@ -99,7 +108,11 @@ export function Descent() {
       pointer[0] += (aim[0] - pointer[0]) * follow;
       pointer[1] += (aim[1] - pointer[1]) * follow;
       const dive = diveAt(p);
+      const swath = (1 - progress(p, 0.015, 0.06)) * progress(time, 0.6, 1.4);
+      if (swath > 0) sweep(now, dt);
       scene.render({
+        swath,
+        trail,
         time,
         dive,
         scan: progress(p, 0.57, 0.75),
@@ -123,6 +136,24 @@ export function Descent() {
       setPhase(phaseAt(p));
     };
 
+    const sweep = (now: number, dt: number) => {
+      const { clientWidth: w, clientHeight: h } = stage;
+      const own = now < cursor.until;
+      const t = (time * 0.045) % 1;
+      const wide = w >= 768;
+      const x = own ? cursor.x : w * (wide ? 0.5 + 0.46 * t : 0.1 + 0.85 * t);
+      const y = own ? cursor.y : h * (wide ? 0.98 - 0.72 * t : 0.4 - 0.22 * t);
+      const fresh = laid === 0 || (!own && Math.hypot(trail[0]! - x, trail[1]! - y) > w * 0.6);
+      if (fresh) for (let i = 0; i < TRAIL; i++) trail.set([x, y], i * 2);
+      const ease = 1 - Math.exp(-dt * (own ? 6 : 2.5));
+      trail[0]! += (x - trail[0]!) * ease;
+      trail[1]! += (y - trail[1]!) * ease;
+      if (time - laid > 0.11) {
+        trail.copyWithin(2, 0, (TRAIL - 1) * 2);
+        laid = time;
+      }
+    };
+
     const sync = () => {
       cancelAnimationFrame(raf);
       last = 0;
@@ -133,6 +164,9 @@ export function Descent() {
       if (event.pointerType !== "mouse") return;
       aim[0] = (event.clientX / window.innerWidth) * 2 - 1;
       aim[1] = (event.clientY / window.innerHeight) * 2 - 1;
+      cursor.x = event.clientX;
+      cursor.y = event.clientY - stage.getBoundingClientRect().top;
+      cursor.until = performance.now() + 2600;
     };
 
     const observer = new IntersectionObserver((entries) => {

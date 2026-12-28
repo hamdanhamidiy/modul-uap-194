@@ -9,14 +9,19 @@ import styles from "./gallery.module.css";
 
 // Harus sama dengan syarat adegan melekat di gallery.module.css.
 const PINNED = "(min-width: 1000px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)";
-const PAN_END = 0.8;
+const PAN_END = 0.66;
+// Petak penutup selesai saat bagian berikutnya masuk: (370 - 100 - 55) / (370 - 100).
+const WIPE_END = 0.79;
 
 interface ClassGalleryProps {
   samples: SampleItem[];
   onSelect: (sample: SampleItem) => void;
 }
 
-/** Jalur terbang di atas sepuluh kelas. Garis pindai mengubah foto setiap kartu menjadi petak satelit aslinya. */
+/**
+ * Jalur terbang di atas sepuluh kelas. Kamera menjauh dari foto udara, garis pindai menurunkannya menjadi
+ * piksel 10 meter, lalu petak EuroSAT asli dari kelas yang sama menggantikannya.
+ */
 export function ClassGallery({ samples, onSelect }: ClassGalleryProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -71,7 +76,7 @@ export function ClassGallery({ samples, onSelect }: ClassGalleryProps) {
         const q = clamp01(-rect.top / Math.max(1, rect.height - height));
         shift = travel * progress(q, 0, PAN_END);
         track.style.transform = `translate3d(${-shift}px, 0, 0)`;
-        paint(wipe, progress(q, PAN_END + 0.02, 0.99));
+        paint(wipe, progress(q, PAN_END + 0.01, WIPE_END));
       } else {
         shift = list.scrollLeft;
         paint(seam, progress(seam.getBoundingClientRect().top, height, height * 0.2));
@@ -121,8 +126,9 @@ export function ClassGallery({ samples, onSelect }: ClassGalleryProps) {
               Model hanya mengenal sepuluh jawaban
             </h2>
             <p className="mt-5 max-w-[34em] text-[18px] leading-[1.55] text-slate">
-              Garis pindai mengubah setiap pemandangan menjadi citra satelit asli dari kelas yang sama, 64 × 64 piksel.
-              Pilih satu untuk mengujinya.
+              Setiap foto udara mencakup 640 × 640 meter, sama luasnya dengan satu petak EuroSAT. Garis pindai
+              menurunkannya menjadi piksel 10 meter, lalu menampilkan petak EuroSAT dari kelas yang sama. Foto dan petaknya berasal dari tempat yang
+              berbeda.
             </p>
           </div>
 
@@ -141,15 +147,18 @@ export function ClassGallery({ samples, onSelect }: ClassGalleryProps) {
                     <span className={styles.view}>
                       <img
                         src={`/foto/${item.id}-480.webp`}
-                        srcSet={`/foto/${item.id}-480.webp 480w, /foto/${item.id}-800.webp 800w`}
-                        sizes="(min-width: 1000px) 40vh, 64vw"
+                        srcSet={`/foto/${item.id}-480.webp 480w, /foto/${item.id}-960.webp 960w`}
+                        sizes="(min-width: 1000px) 58vh, 80vw"
                         alt=""
-                        width={800}
-                        height={1000}
+                        width={960}
+                        height={960}
                         loading="lazy"
                         decoding="async"
                         className={styles.photo}
                       />
+                      <span className={styles.coarse}>
+                        <img src={`/foto/${item.id}-64.webp`} alt="" width={64} height={64} loading="lazy" className="patch" />
+                      </span>
                       {sample ? (
                         <span className={styles.seen}>
                           <img src={sample.url} alt="" width={64} height={64} loading="lazy" className="patch" />

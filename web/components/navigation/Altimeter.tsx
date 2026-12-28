@@ -43,8 +43,7 @@ export function Altimeter() {
       root.style.setProperty("--at", clamp01(y / end).toFixed(4));
 
       // Di adegan pembuka angkanya sama dengan kamera; setelah itu turun merata dari 300 m sampai 0 m.
-      const opening = document.getElementById("beranda");
-      const landing = opening ? opening.offsetTop + opening.offsetHeight : 0;
+      const landing = document.getElementById("tebak")?.offsetTop ?? 0;
       const range = Math.max(1, landing - height);
       const km = y < range ? altitudeKm(diveAt(y / range)) : altitudeKm(1) * (1 - clamp01((y - range) / Math.max(1, end - range)));
       if (readoutRef.current) readoutRef.current.textContent = formatAltitude(km);

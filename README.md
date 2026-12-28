@@ -134,7 +134,7 @@ python -m streamlit run app.py
 
 ## Tampilan dan aset visual
 
-Halaman dibuka dari orbit. Saat digulir, kamera turun menembus awan sampai 300 meter di atas simpang jalan raya, lalu gambar direkam menjadi piksel dan satu petak 64 × 64 piksel ditegaskan. Di galeri kelas, garis pindai mengubah foto setiap kelas menjadi citra EuroSAT aslinya. Tiga aturan menjaga tampilannya konsisten:
+Halaman dibuka dari orbit. Saat digulir, kamera turun menembus awan sampai 300 meter di atas simpang jalan raya, lalu gambar direkam menjadi piksel dan satu petak 64 × 64 piksel ditegaskan. Di galeri kelas, garis pindai menurunkan foto udara menjadi piksel 10 meter, lalu menggantinya dengan petak EuroSAT dari kelas yang sama. Tiga aturan menjaga tampilannya konsisten:
 
 - Warna jenuh hanya dipakai untuk sepuluh kelas dan skala Grad-CAM. Antarmuka lainnya netral.
 - Huruf piksel hanya dipakai untuk hal yang dihasilkan satelit atau model.
@@ -147,24 +147,30 @@ Halaman dibuka dari orbit. Saat digulir, kamera turun menembus awan sampai 300 m
 | Kursor bidik dan transisi petak | [motion/](web/components/motion/) |
 | Altimeter (tombol naik dan turun) | [Altimeter.tsx](web/components/navigation/Altimeter.tsx) |
 | Pembuka lama (Three.js), tidak dipakai lagi | [ascent/](web/components/ascent/) |
+| Adu tebak melawan kedua model | [Duel.tsx](web/components/story/Duel.tsx) |
+| Uji ketahanan (awan, resolusi, cahaya, putaran) | [StressTest.tsx](web/components/classifier/StressTest.tsx) |
+| Peta Malang | [explore/](web/components/explore/) |
 | Peta tebakan dan grafik | [evaluation/](web/components/evaluation/) |
 | Sumber diorama (Blender) | [tools/diorama/](tools/diorama/) |
 
-Foto di `web/public/orbit` dan `web/public/foto` berasal dari Unsplash (Lisensi Unsplash). ID fotonya:
+Foto pembuka di `web/public/orbit` berasal dari Unsplash (Lisensi Unsplash): `bumi` dengan ID 1446776811953-b23d57bd21aa dan `jalan` dengan ID 1465447142348-e9952c393450.
 
-| Berkas | ID foto Unsplash |
-|---|---|
-| orbit/bumi | 1446776811953-b23d57bd21aa |
-| orbit/jalan, foto/Highway | 1465447142348-e9952c393450 |
-| foto/AnnualCrop | 1560493676-04071c5f467b |
-| foto/Forest | 1473773508845-188df298d2d1 |
-| foto/HerbaceousVegetation | 1470071459604-3b5ec3a7fe05 |
-| foto/Industrial | 1565793298595-6a879b1d9492 |
-| foto/Pasture | 1500595046743-cd271d694d30 |
-| foto/PermanentCrop | 1596142332133-327e2a0ff006 |
-| foto/Residential | 1524813686514-a57563d77965 |
-| foto/River | 1437482078695-73f5ca6c96e2 |
-| foto/SeaLake | 1505142468610-359e7d316be0 |
+Foto kelas di `web/public/foto` adalah foto udara tegak lurus dari [LINZ Data Service](https://data.linz.govt.nz/) (Toitū Te Whenua Land Information New Zealand dan pemerintah daerah terkait, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Setiap foto dipotong 640 × 640 m, sama luasnya dengan satu petak EuroSAT, lalu dicerahkan dan dipertajam. Berkas `-64` adalah foto yang sama pada 10 m per piksel. Lokasinya di Selandia Baru, jadi berbeda dengan petak EuroSAT yang menggantikannya.
+
+| Kelas | Koleksi di `s3://nz-imagery` | Titik tengah (lintang, bujur) |
+|---|---|---|
+| AnnualCrop | canterbury_2020-2021_0.2m | -43.7973, 171.5109 |
+| Forest | hawkes-bay_2021-2022_0.3m | -39.2425, 176.7469 |
+| HerbaceousVegetation | canterbury_2020-2021_0.2m | -43.5447, 171.3429 |
+| Highway | waikato_2021-2023_0.3m | -37.355, 175.0838 |
+| Industrial | waikato_2021-2023_0.3m | -37.7391, 175.2272 |
+| Pasture | waikato_2021-2023_0.3m | -37.9552, 175.3425 |
+| PermanentCrop | marlborough_2021-2022_0.25m | -41.5214, 173.8493 |
+| Residential | waikato_2021-2023_0.3m | -37.7645, 175.2915 |
+| River | manawatu-whanganui_2021-2022_0.3m | -40.348, 175.4462 |
+| SeaLake | waikato_2021-2023_0.3m | -38.7601, 176.0728 |
+
+Peta di bagian "Sekarang coba di Malang" memakai data Copernicus Sentinel 2021 yang diolah, adegan `S2A_49MFM_20210724_0_L2A` (24 Juli 2021), 1536 × 1024 piksel pada 10 m per piksel. Warnanya disesuaikan agar mendekati EuroSAT. Jawaban kedua model untuk 384 petaknya dihitung sebelumnya dengan model ONNX yang sama dan disimpan di `web/public/malang/malang.json`. Petak ini tidak memiliki label asli, jadi hasilnya bukan ukuran akurasi.
 
 Sepuluh blok kelas dan papan pembuka lama adalah ilustrasi orisinal yang dimodelkan lewat skrip Python dan dirender dengan Blender. Untuk membuatnya ulang, gunakan Python 3.13:
 

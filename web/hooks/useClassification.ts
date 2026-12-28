@@ -136,15 +136,20 @@ export function useClassification() {
   );
 
   const selectFile = useCallback(
-    async (file: File) => {
+    async (file: File, analyzeNow = false) => {
       const { id } = begin();
       const input = acceptFile(file);
+      if (analyzeNow) {
+        scrollToTarget("#alat-uji", -16);
+        await analyzeInput(input);
+        return;
+      }
       const size = await readImageDimensions(input.objectUrl);
       if (requestIdRef.current === id && size) {
         setSelectedInput((prev) => (prev?.objectUrl === input.objectUrl ? { ...prev, ...size } : prev));
       }
     },
-    [acceptFile, begin],
+    [acceptFile, analyzeInput, begin],
   );
 
   const selectSample = useCallback(

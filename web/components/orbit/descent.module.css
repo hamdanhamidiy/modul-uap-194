@@ -1,6 +1,9 @@
 .wrap {
+  /* Bagian berikutnya mulai naik begitu petak menutup layar, jadi tidak ada layar kosong yang harus digulir. */
+  --over: 45vh;
   position: relative;
-  height: calc(100lvh + 270vh);
+  height: calc(100lvh + 270vh + var(--over));
+  margin-bottom: calc(-1 * var(--over));
   background: var(--ink-deep);
   color: var(--paper);
 }
@@ -14,10 +17,15 @@
   touch-action: pan-y;
 }
 
+.wrap + * {
+  position: relative;
+  z-index: 1;
+}
+
 /* Tempat berhenti tombol altimeter di dalam adegan. */
 .stop {
   position: absolute;
-  top: calc((100% - 100lvh) * var(--p));
+  top: calc((100% - 100lvh - var(--over)) * var(--p));
 }
 
 .poster,
@@ -138,6 +146,14 @@
   }
 }
 
+.stage[data-closed] {
+  background: var(--ink);
+}
+
+.stage[data-closed] > * {
+  visibility: hidden;
+}
+
 @keyframes lift {
   from {
     opacity: 0;
@@ -147,7 +163,7 @@
 
 @media (max-width: 767px) {
   .wrap {
-    height: calc(100lvh + 230vh);
+    height: calc(100lvh + 230vh + var(--over));
   }
 
   .hero {
@@ -193,6 +209,7 @@
 }
 
 .wrap[data-mode="static"] {
+  --over: 0px;
   height: auto;
 }
 
@@ -237,6 +254,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .wrap {
+    --over: 0px;
     height: auto;
   }
 

@@ -1,0 +1,306 @@
+.section {
+  background: var(--ink-deep);
+  color: var(--paper);
+  padding-block: clamp(80px, 9vw, 120px);
+}
+
+.head {
+  max-width: 56rem;
+}
+
+.layers {
+  margin-top: 32px;
+  color: var(--ink);
+}
+
+.body {
+  display: grid;
+  gap: 24px;
+  margin-top: 16px;
+}
+
+.scroller {
+  overflow-x: auto;
+  border-radius: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--slate) transparent;
+}
+
+.map {
+  position: relative;
+  width: 860px;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: var(--ink);
+  cursor: crosshair;
+}
+
+.map > img,
+.overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.overlay {
+  image-rendering: pixelated;
+  animation: read 1.5s cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+
+.beam {
+  position: absolute;
+  inset: 0;
+  border-bottom: 3px solid #fff;
+  background: linear-gradient(0deg, rgb(190 226 255 / 0.45), transparent 16%);
+  animation: beam 1.5s cubic-bezier(0.45, 0, 0.3, 1) both;
+  pointer-events: none;
+}
+
+@keyframes read {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes beam {
+  from {
+    transform: translateY(-100%);
+  }
+  88% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+
+.frame,
+.hover {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% / var(--cols));
+  height: calc(100% / var(--rows));
+  transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%));
+  transition: transform 0.35s var(--glide);
+}
+
+.frame {
+  z-index: 2;
+  cursor: inherit;
+}
+
+/* Bingkai kecil saja sulit ditemukan, jadi diberi tepi gelap di luar garis putih. */
+.frame span {
+  position: absolute;
+  inset: -3px;
+  border: 3px solid #fff;
+  border-radius: 2px;
+  box-shadow: 0 0 0 3px rgb(7 30 51 / 0.75);
+}
+
+.frame:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 9px;
+}
+
+.hover {
+  z-index: 3;
+  box-shadow: inset 0 0 0 1.5px #fff;
+  pointer-events: none;
+  transition-duration: 0.14s;
+}
+
+.tag {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  border-radius: 7px;
+  padding: 4px 10px 5px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.tag[data-left="true"] {
+  left: auto;
+  right: 0;
+}
+
+.tag[data-below="true"] {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+
+.panel {
+  border-radius: 12px;
+  padding: 18px;
+  background: var(--ink);
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  align-items: end;
+  gap: 16px;
+}
+
+.zoom {
+  aspect-ratio: 1;
+  border-radius: 4px;
+}
+
+.place {
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.answers {
+  margin-top: 16px;
+}
+
+.answers > div {
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+  padding: 10px 0;
+}
+
+.answers dt {
+  color: var(--fog);
+  font-size: 15px;
+}
+
+.answers dd {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35);
+}
+
+.composition,
+.summary {
+  min-height: 112px;
+  margin-top: 26px;
+}
+
+.summary {
+  color: var(--fog);
+  font-size: 17px;
+}
+
+.summary :global(.px) {
+  margin-right: 4px;
+  color: var(--paper);
+  font-size: 34px;
+}
+
+.stack {
+  display: flex;
+  height: 18px;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.stack span {
+  flex-basis: 0;
+  min-width: 3px;
+  transition: opacity 0.25s;
+}
+
+.stack span[data-dim="true"] {
+  opacity: 0.25;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 12px 0 0 -10px;
+}
+
+.legend button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  padding: 0 10px;
+  font-size: 15px;
+  transition: background-color 0.2s;
+}
+
+.legend button:hover {
+  background: var(--ink);
+}
+
+.legend button[aria-pressed="true"] {
+  background: var(--ink-raised);
+}
+
+.caveat {
+  max-width: 46em;
+  margin-top: 18px;
+  color: var(--fog);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+@media (min-width: 1000px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+
+  .map {
+    width: 100%;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+  }
+
+  .pick {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .place br {
+    display: none;
+  }
+
+  .place {
+    font-size: 21px;
+  }
+
+  .answers {
+    margin-top: auto;
+    padding-top: 12px;
+  }
+}

@@ -11,6 +11,7 @@ import styles from "./navbar.module.css";
 const LINKS = [
   { id: "kelas", label: "Sepuluh kelas" },
   { id: "klasifikasi", label: "Klasifikasi" },
+  { id: "jelajah", label: "Peta Malang" },
   { id: "evaluasi", label: "Evaluasi" },
 ] as const;
 
