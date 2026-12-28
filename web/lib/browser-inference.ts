@@ -132,16 +132,19 @@ export async function predictInBrowser(file: File, signal?: AbortSignal, onProgr
       try {
         const output=await sessions[i]!.run({image:input});
         const tensor=output.logits;
-        if (!tensor) throw new Error("Output model tidak tersedia.");
+        const camTensor=output.cam;
+        if (!tensor || !camTensor) throw new Error("Output model tidak tersedia.");
         try {
           check();
           const logits=Array.from(tensor.data as Float32Array);
           if(logits.length!==manifest.classes.length||logits.some(v=>!Number.isFinite(v))) throw new Error("Output model tidak valid.");
+          const maps=Array.from(camTensor.data as Float32Array), cells=maps.length/logits.length;
+          const cam=Object.fromEntries(manifest.classes.map((name,j)=>[name,maps.slice(j*cells,(j+1)*cells)]));
           const ex=logits.map(v=>Math.exp(v-Math.max(...logits)));
           const total=ex.reduce((a,b)=>a+b,0);
           const sorted=ex.map((v,j)=>[manifest.classes[j]!,v/total] as const).sort((a,b)=>b[1]-a[1]);
-          models[NAMES[i]!]={predicted_class:sorted[0]![0],confidence:sorted[0]![1],probabilities:Object.fromEntries(sorted)};
-        } finally { tensor.dispose(); }
+          models[NAMES[i]!]={predicted_class:sorted[0]![0],confidence:sorted[0]![1],probabilities:Object.fromEntries(sorted),cam};
+        } finally { tensor.dispose(); camTensor.dispose(); }
       } finally {input.dispose();}
     }
     return {models,agreement:models.ResNet18.predicted_class===models.MobileNetV2.predicted_class,classes:manifest.classes,image:{width,height,format:meta.format,size_bytes:file.size},inference_ms:performance.now()-start,disclaimer:"Probabilitas tinggi belum menjamin kebenaran, terutama untuk foto di luar domain citra satelit EuroSAT."};

@@ -41,6 +41,8 @@ export function useClassification() {
   const objectUrlRef = useRef<string | null>(null);
   // Setelah analisis pertama, bobot sudah di memori: sampel berikutnya langsung dianalisis.
   const warmRef = useRef(false);
+  // Sampel yang masih diunduh. Menekan Analisis saat itu berlaku untuk sampel baru, bukan citra lama.
+  const pendingRef = useRef<{ analyze: boolean } | null>(null);
 
   useEffect(() => {
     return () => {
@@ -52,6 +54,7 @@ export function useClassification() {
   /** Batalkan pekerjaan sebelumnya dan mulai permintaan baru. */
   const begin = useCallback(() => {
     abortRef.current?.abort();
+    pendingRef.current = null;
     abortRef.current = new AbortController();
     requestIdRef.current += 1;
     return { id: requestIdRef.current, signal: abortRef.current.signal };
@@ -147,14 +150,18 @@ export function useClassification() {
   const selectSample = useCallback(
     async (sample: SampleItem, shouldScroll = false) => {
       const { id, signal } = begin();
+      const pending = { analyze: false };
+      pendingRef.current = pending;
       if (shouldScroll) scrollToTarget("#alat-uji", -16);
       try {
         const file = await fetchSampleAsFile(sample, signal);
         if (requestIdRef.current !== id) return;
+        pendingRef.current = null;
         const input = acceptFile(file, sample);
-        if (warmRef.current) await analyzeInput(input);
+        if (warmRef.current || pending.analyze) await analyzeInput(input);
       } catch (err) {
         if (isAbort(err) || requestIdRef.current !== id) return;
+        pendingRef.current = null;
         const message = err instanceof Error ? err.message : "Citra contoh tidak dapat dimuat.";
         setSelectedInput(null);
         setErrorMessage(message);
@@ -176,6 +183,10 @@ export function useClassification() {
   }, [begin, replaceObjectUrl]);
 
   const analyze = useCallback(() => {
+    if (pendingRef.current) {
+      pendingRef.current.analyze = true;
+      return;
+    }
     if (selectedInput && status !== "loading") void analyzeInput(selectedInput);
   }, [analyzeInput, selectedInput, status]);
 
@@ -187,7 +198,12 @@ export function useClassification() {
       actual_class: selectedInput.className,
       image: prediction.image,
       agreement: prediction.agreement,
-      models: prediction.models,
+      models: Object.fromEntries(
+        Object.entries(prediction.models).map(([name, { predicted_class, confidence, probabilities }]) => [
+          name,
+          { predicted_class, confidence, probabilities },
+        ]),
+      ),
       disclaimer: prediction.disclaimer,
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" }));

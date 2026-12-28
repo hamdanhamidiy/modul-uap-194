@@ -30,6 +30,8 @@ export interface ModelPrediction {
   predicted_class: string;
   confidence: number;
   probabilities: Record<string, number>;
+  /** Grad-CAM sebelum ReLU untuk setiap kelas, baris demi baris (5 × 5). */
+  cam: Record<string, number[]>;
 }
 
 export interface ImageMetadata {

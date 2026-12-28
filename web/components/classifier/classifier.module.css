@@ -291,6 +291,62 @@
   background: repeating-linear-gradient(115deg, var(--c) 0 4px, color-mix(in srgb, var(--c) 34%, white) 4px 7px);
 }
 
+/* ---------- Grad-CAM ---------- */
+
+.cam {
+  margin-top: 32px;
+  border-top: 1px solid var(--line);
+  padding-top: 26px;
+  transition: opacity 0.25s;
+}
+
+.results[data-busy="true"] .cam {
+  opacity: 0.4;
+}
+
+.camGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(18px, 3vw, 44px);
+  margin-top: 18px;
+}
+
+/* Model menerima citra yang diregangkan menjadi persegi, jadi citra di sini ditampilkan sama. */
+.camFrame {
+  position: relative;
+  aspect-ratio: 1;
+  max-width: 300px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.camFrame img,
+.camFrame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.camControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 28px;
+  margin-top: 14px;
+}
+
+.camControls input {
+  width: 130px;
+  accent-color: var(--ink);
+}
+
+.camScale {
+  display: inline-block;
+  width: 96px;
+  height: 10px;
+}
+
 .cells {
   display: grid;
   grid-template-columns: repeat(16, 1fr);

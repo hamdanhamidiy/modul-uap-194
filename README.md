@@ -14,7 +14,7 @@ Citra satelit membantu mengenali tutupan lahan. Pada potongan citra kecil, dua o
 
 1. Buka [Klasifikasi](https://eurosat-studio.vercel.app/#klasifikasi). Pilih salah satu dari 12 petak data uji: satu untuk setiap kelas, ditambah dua petak sulit yang membuat kedua model berbeda pendapat. Bisa juga menggunakan satu berkas JPG atau PNG hingga 5 MB.
 2. Klik **Analisis citra**. Pada penggunaan pertama, browser mengunduh sekitar 54 MB bobot model serta komponen WebAssembly, dan kemajuannya tampil per model. Setelah itu, sampel yang dipilih langsung dianalisis.
-3. Bandingkan kelas teratas, probabilitas, dan kesesuaiannya dengan label asli. Buka **Lihat semua kelas** atau **Unduh hasil JSON**.
+3. Bandingkan kelas teratas, probabilitas, dan kesesuaiannya dengan label asli. Lihat **Grad-CAM** di bawahnya untuk mengetahui area citra yang mendukung jawaban setiap model. Buka **Lihat semua kelas** atau **Unduh hasil JSON**.
 4. Buka [Evaluasi](https://eurosat-studio.vercel.app/#evaluasi) untuk melihat peta 4.050 tebakan, matriks kekeliruan, skor per kelas, kurva pelatihan, protokol, serta CSV hasil eksperimen.
 
 > Setiap model memberi satu prediksi untuk keseluruhan citra. Diorama di halaman adalah ilustrasi, bukan data EuroSAT dan bukan hasil prediksi. Skor *softmax* menunjukkan probabilitas keluaran model untuk satu masukan. Akurasi uji dihitung dari seluruh data uji.
@@ -69,6 +69,15 @@ Pengujian memakai satu seed. Selisih ini belum diuji signifikansinya dan belum m
 | Confusion matrix | [PNG](results/ResNet18_confusion_matrix.png) | [PNG](results/MobileNetV2_confusion_matrix.png) |
 | Laporan per kelas | [CSV](results/ResNet18_classification_report.csv) | [CSV](results/MobileNetV2_classification_report.csv) |
 | Prediksi per citra | [CSV](results/ResNet18_test_predictions.csv) | [CSV](results/MobileNetV2_test_predictions.csv) |
+
+## Penjelasan prediksi dengan Grad-CAM
+
+Setelah analisis, demo menampilkan [Grad-CAM](https://arxiv.org/abs/1610.02391) kedua model di atas citra yang sama. Merah menandai area yang paling mendukung kelas, biru yang paling sedikit. Bila jawaban kedua model atau label asli berbeda, peta dapat dihitung untuk kelas lain, misalnya sungai dan jalan raya pada petak sulit.
+
+- **Lapisan target.** `layer4` pada ResNet-18 dan blok terakhir `features` pada MobileNetV2, keduanya menghasilkan peta 5 × 5.
+- **Perhitungan.** Kedua model berakhir dengan rata-rata global dan satu lapisan linear. Gradien logit kelas *c* terhadap peta fitur karena itu selalu sama dengan bobot linear kelas *c* dibagi jumlah sel. Peta dihitung di dalam model ONNX, lalu nilai negatif dihapus dan hasilnya diperbesar secara bilinear di browser.
+- **Pemeriksaan.** Saat build, peta ONNX dibandingkan dengan Grad-CAM autograd PyTorch untuk 10 kelas pada 12 sampel. Build gagal jika selisihnya mencapai 0,001.
+- **Batasan.** Peta 5 × 5 hanya menunjukkan lokasi secara kasar. Warna diskalakan per peta, sehingga intensitasnya tidak dapat dibandingkan antarmodel. Grad-CAM menunjukkan area yang mendukung skor, bukan bukti bahwa jawabannya benar.
 
 ## Arsitektur aplikasi
 
@@ -127,7 +136,7 @@ python -m streamlit run app.py
 
 Halaman dibuka dengan diorama 5 × 3 petak. Saat digulir, kamera naik sampai tegak lurus di atasnya, lalu gambar direkam menjadi piksel 10 meter sehingga setiap petak menjadi 64 × 64 piksel seperti citra EuroSAT. Tiga aturan menjaga tampilannya konsisten:
 
-- Warna jenuh hanya dipakai untuk sepuluh kelas. Antarmuka lainnya netral.
+- Warna jenuh hanya dipakai untuk sepuluh kelas dan skala Grad-CAM. Antarmuka lainnya netral.
 - Huruf piksel hanya dipakai untuk hal yang dihasilkan satelit atau model.
 - Gerak menunjukkan perubahan ketinggian, resolusi, urutan data, atau hasil. Pengunjung yang mematikan animasi mendapat versi diam.
 

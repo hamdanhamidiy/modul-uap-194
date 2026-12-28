@@ -68,12 +68,38 @@ for name in inference.MODEL_NAMES:
         charts.append(dict(id=f'{name}_{kind}',model=name,kind=kind,title=f'{title} {name}',alt=f'{title} {name} pada eksperimen EuroSAT',url=f'/eurosat/{file}'))
 shutil.copy2(ROOT/'results/model_comparison.csv',OUT/'model_comparison.csv')
 write('metrics.json',dict(**{k:metadata[k] for k in ('title','dataset','dataset_count','seed','image_size','class_names','split_counts')},unit='proportion',sources=['results/model_comparison.csv','results/run_metadata.json','results/ResNet18_classification_report.csv','results/MobileNetV2_classification_report.csv'],protocol={k:metadata[k] for k in ('batch_size','epochs_head','epochs_fine','optimizer','pretraining','augmentation','selection','evaluation')},models=models,per_class=per_class,history=history,charts=charts,csv_download_url='/eurosat/model_comparison.csv'))
+class WithCam(torch.nn.Module):
+    """Keluaran kedua `cam` berisi Grad-CAM (sebelum ReLU) untuk setiap kelas.
+
+    Kedua arsitektur berakhir dengan rata-rata global lalu satu lapisan linear, jadi gradien logit
+    kelas c terhadap peta fitur terakhir selalu W[c]/(H*W). Hasilnya sama dengan Grad-CAM autograd.
+    """
+    def __init__(self, name, model):
+        super().__init__()
+        self.features = torch.nn.Sequential(*list(model.children())[:-2]) if name=='ResNet18' else model.features
+        self.head = model.fc if name=='ResNet18' else model.classifier[1]
+    def forward(self, x):
+        f = self.features(x)
+        logits = self.head(f.mean((2,3)))
+        cam = torch.nn.functional.conv2d(f, self.head.weight[:,:,None,None])/(f.shape[2]*f.shape[3])
+        return logits, cam
+def autograd_cam(name, model, x, index):
+    """Grad-CAM acuan sesuai Selvaraju dkk.: bobot = rata-rata gradien pada lapisan konvolusi terakhir."""
+    kept = {}
+    layer = model.layer4 if name=='ResNet18' else model.features[-1]
+    hook = layer.register_forward_hook(lambda module, args, output: kept.update(f=output))
+    try:
+        logits = model(x.clone().requires_grad_(True))
+        grad = torch.autograd.grad(logits[0,index], kept['f'])[0]
+    finally:
+        hook.remove()
+    return (grad.mean((2,3),keepdim=True)*kept['f']).sum(1)[0].detach().numpy()
 report={}
 for name in inference.MODEL_NAMES:
     model, labels, size=inference.load_model(name)
     assert list(labels)==classes and size==metadata['image_size']
     path=OUT/f'{name}.onnx'
-    torch.onnx.export(model, torch.zeros(1,3,size,size), str(path), input_names=['image'],output_names=['logits'],opset_version=17,dynamo=False)
+    torch.onnx.export(WithCam(name,model).eval(), torch.zeros(1,3,size,size), str(path), input_names=['image'],output_names=['logits','cam'],opset_version=17,dynamo=False)
     onnx.checker.check_model(str(path))
     opts=ort.SessionOptions(); opts.intra_op_num_threads=1; opts.inter_op_num_threads=1
     session=ort.InferenceSession(str(path),sess_options=opts,providers=['CPUExecutionProvider'])
@@ -82,11 +108,13 @@ for name in inference.MODEL_NAMES:
         with Image.open(OUT/sample['filename']) as image:
             x=inference.prepare_image(image,size)
         with torch.inference_mode(): a=torch.softmax(model(x),dim=1).numpy()[0]
-        b=session.run(['logits'],{'image':x.numpy()})[0][0]; b=np.exp(b-b.max()); b/=b.sum()
+        b,cam=(v[0] for v in session.run(['logits','cam'],{'image':x.numpy()})); b=np.exp(b-b.max()); b/=b.sum()
         diff=float(np.max(np.abs(a-b)))
         assert a.argmax()==b.argmax() and diff<1e-4, (name,sample['id'],diff)
-        cases.append(dict(sample=sample['id'],predicted_class=classes[int(a.argmax())],max_probability_difference=diff,reference_probabilities=a.tolist()))
+        cam_diff=max(float(np.max(np.abs(autograd_cam(name,model,x,i)-cam[i]))) for i in range(len(classes)))
+        assert cam_diff<1e-3, (name,sample['id'],'grad-cam',cam_diff)
+        cases.append(dict(sample=sample['id'],predicted_class=classes[int(a.argmax())],max_probability_difference=diff,max_grad_cam_difference=cam_diff,reference_probabilities=a.tolist()))
     report[name]=dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),size_bytes=path.stat().st_size,cases=cases)
-    print(name, report[name]['size_bytes'], 'parity passed', [(x['sample'],x['predicted_class'],x['max_probability_difference']) for x in cases],flush=True)
+    print(name, report[name]['size_bytes'], 'parity passed', [(x['sample'],x['predicted_class'],x['max_probability_difference'],x['max_grad_cam_difference']) for x in cases],flush=True)
     del model,session
 write('manifest.json',dict(classes=classes,image_size=metadata['image_size'],models=report))
