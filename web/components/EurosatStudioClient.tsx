@@ -46,6 +46,7 @@ export function EurosatStudioClient() {
   }, []);
 
   const test = (sample: SampleItem) => void session.selectSample(sample, true);
+  const dissect = (sample: SampleItem) => void session.selectSample(sample, true, true);
 
   return (
     <>
@@ -63,7 +64,7 @@ export function EurosatStudioClient() {
         <ClassGallery samples={samples} onSelect={test} />
         <ClassificationWorkspace samples={samples} session={session} />
         <ExploreMalang onTry={(file) => void session.selectFile(file, true)} />
-        <EvaluationSection metrics={metrics} predictions={predictions} error={error} />
+        <EvaluationSection metrics={metrics} predictions={predictions} error={error} onTry={dissect} />
       </main>
       <Footer />
       <Altimeter />

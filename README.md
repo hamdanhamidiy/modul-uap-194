@@ -15,7 +15,7 @@ Citra satelit membantu mengenali tutupan lahan. Pada potongan citra kecil, dua o
 1. Buka [Klasifikasi](https://eurosat-studio.vercel.app/#klasifikasi). Pilih salah satu dari 12 petak data uji: satu untuk setiap kelas, ditambah dua petak sulit yang membuat kedua model berbeda pendapat. Bisa juga menggunakan satu berkas JPG atau PNG hingga 5 MB.
 2. Klik **Analisis citra**. Pada penggunaan pertama, browser mengunduh sekitar 54 MB bobot model serta komponen WebAssembly, dan kemajuannya tampil per model. Setelah itu, sampel yang dipilih langsung dianalisis.
 3. Bandingkan kelas teratas, probabilitas, dan kesesuaiannya dengan label asli. Lihat **Grad-CAM** di bawahnya untuk mengetahui area citra yang mendukung jawaban setiap model. Buka **Lihat semua kelas** atau **Unduh hasil JSON**.
-4. Buka [Evaluasi](https://eurosat-studio.vercel.app/#evaluasi) untuk melihat peta 4.050 tebakan, matriks kekeliruan, skor per kelas, kurva pelatihan, protokol, serta CSV hasil eksperimen.
+4. Buka [Evaluasi](https://eurosat-studio.vercel.app/#evaluasi) untuk melihat peta 4.050 tebakan, analisis kesalahan, matriks kekeliruan, skor per kelas, kurva pelatihan, protokol, serta CSV hasil eksperimen.
 
 > Setiap model memberi satu prediksi untuk keseluruhan citra. Foto pemandangan dan blok kelas di halaman adalah ilustrasi, bukan data EuroSAT dan bukan hasil prediksi. Skor *softmax* menunjukkan probabilitas keluaran model untuk satu masukan. Akurasi uji dihitung dari seluruh data uji.
 
@@ -57,10 +57,37 @@ Hasil berikut berasal dari evaluasi checkpoint **PyTorch** pada 4.050 citra uji 
 
 ResNet-18 menghasilkan **15 prediksi benar lebih banyak**. Selisih akurasi sebesar 0,37 poin persentase dan Macro-F1 sebesar 0,36 poin persentase dihitung dari [nilai sebelum pembulatan](results/model_comparison.csv).
 
+### Analisis kesalahan
+
+Dari 4.050 citra uji, **246 salah ditebak oleh sedikitnya satu model**. Versi ringkasnya ada di [web](https://eurosat-studio.vercel.app/#analisis-kesalahan), perhitungannya di bagian 10 [notebook](notebooks/EuroSAT_ResNet18_MobileNetV2_Training.ipynb), dan daftar citranya di [error_analysis.csv](results/error_analysis.csv).
+
+| Yang salah | Citra |
+|---|---:|
+| Hanya ResNet-18 | 79 |
+| Hanya MobileNetV2 | 94 |
+| Keduanya | 73 (56 dengan jawaban salah yang sama) |
+
+Uji McNemar eksak memberi **p = 0,29**. Selisih 15 citra masih bisa muncul karena kebetulan, jadi ResNet-18 belum terbukti lebih unggul dari MobileNetV2.
+
+| Pasangan yang tertukar (dua arah) | ResNet-18 | MobileNetV2 | Dugaan penyebab |
+|---|---:|---:|---|
+| Jalan raya ↔ sungai | 14 | 28 | Sungai lurus dengan tepi terang mirip jalan. Beberapa petak memuat keduanya. |
+| Pertanian semusim ↔ tahunan | 23 | 17 | Sama-sama petak bersudut. Barisan pohon nyaris tidak terlihat pada 10 m per piksel. |
+| Vegetasi herba ↔ pertanian tahunan | 11 | 15 | Kebun di lahan kering bertekstur seperti semak. |
+| Hutan ↔ vegetasi herba | 10 | 13 | Citra gelap dan hampir tanpa tekstur. |
+| Kawasan industri ↔ permukiman | 15 | 7 | Bangunan sedang dan rapat bercampur dengan rumah. |
+| Pertanian semusim ↔ padang rumput | 10 | 10 | Tanaman yang sedang hijau tampak seperti rumput. |
+
+**Keyakinan.** Jika jawaban dengan keyakinan di bawah 90% diperiksa manusia, pemeriksaan 337 citra (8%) menangkap 110 dari 152 kesalahan ResNet-18, dan 565 citra (14%) menangkap 124 dari 167 kesalahan MobileNetV2. Sisanya, 42 dan 43 kesalahan, lolos karena keyakinannya 90% ke atas.
+
+**Saran perbaikan.** Memakai kanal inframerah dari EuroSAT 13 kanal, citra beberapa musim, dan label ganda untuk petak campuran. Penyebab di tabel adalah dugaan dari pengamatan citra yang salah, dan saran ini belum diuji.
+
+Dua arah kesalahan yang paling membedakan kedua model:
+
 - **Sungai → jalan raya.** Dari 375 citra sungai, ResNet-18 salah mengklasifikasikan 8 sebagai jalan raya (2,13%), sedangkan MobileNetV2 melakukan kesalahan yang sama pada 22 citra (5,87%).
 - **Pertanian semusim → pertanian tahunan.** Dari 450 citra pertanian semusim, kesalahan ini terjadi 20 kali pada ResNet-18 dan 10 kali pada MobileNetV2. Pilihan model dapat bergantung pada kelas yang diprioritaskan.
 
-Pengujian memakai satu seed. Selisih ini belum diuji signifikansinya dan belum menunjukkan kemampuan generalisasi pada wilayah atau sensor lain. Pengujian kesesuaian ekspor ONNX mencakup dua belas sampel per model. Evaluasi penuh 4.050 citra melalui browser belum dilakukan.
+Pengujian memakai satu seed. Hasil ini belum menunjukkan kemampuan generalisasi pada wilayah atau sensor lain. Pengujian kesesuaian ekspor ONNX mencakup dua belas sampel per model. Evaluasi penuh 4.050 citra melalui browser belum dilakukan.
 
 | Artefak | ResNet-18 | MobileNetV2 |
 |---|---|---|
@@ -150,6 +177,7 @@ Halaman dibuka dari orbit. Saat digulir, kamera turun menembus awan sampai 300 m
 | Adu tebak melawan kedua model | [Duel.tsx](web/components/story/Duel.tsx) |
 | Uji ketahanan (awan, resolusi, cahaya, putaran) | [StressTest.tsx](web/components/classifier/StressTest.tsx) |
 | Peta Malang | [explore/](web/components/explore/) |
+| Analisis kesalahan | [ErrorAnalysis.tsx](web/components/evaluation/ErrorAnalysis.tsx) |
 | Peta tebakan dan grafik | [evaluation/](web/components/evaluation/) |
 | Sumber diorama (Blender) | [tools/diorama/](tools/diorama/) |
 
@@ -170,6 +198,8 @@ Foto kelas di `web/public/foto` adalah foto udara tegak lurus dari [LINZ Data Se
 | River | manawatu-whanganui_2021-2022_0.3m | -40.348, 175.4462 |
 | SeaLake | waikato_2021-2023_0.3m | -38.7601, 176.0728 |
 
+Citra di bagian analisis kesalahan (`web/public/salah`) adalah 12 citra uji EuroSAT asli, empat untuk tiap pasangan kelas yang paling sering tertukar, dari [arsip Zenodo](https://zenodo.org/records/7711810). [error_images.py](tools/error_images.py) mengambilnya dan mencocokkan SHA-256 setiap citra dengan manifest.
+
 Peta di bagian "Sekarang coba di Malang" memakai data Copernicus Sentinel 2021 dan 2026 yang diolah: adegan `S2C_49MFM_20260718_0_L2A` (18 Juli 2026) dan `S2A_49MFM_20210724_0_L2A` (24 Juli 2021). Keduanya mencakup wilayah yang sama, 1536 × 1024 piksel pada 10 m per piksel, dengan penyesuaian warna yang sama agar mendekati EuroSAT. Jawaban kedua model untuk 384 petaknya dihitung sebelumnya dengan model ONNX yang sama dan disimpan di `web/public/malang/`. Petak ini tidak memiliki label asli, jadi hasilnya bukan ukuran akurasi.
 
 Sepuluh blok kelas dan papan pembuka lama adalah ilustrasi orisinal yang dimodelkan lewat skrip Python dan dirender dengan Blender. Untuk membuatnya ulang, gunakan Python 3.13:
@@ -186,4 +216,4 @@ Huruf yang dipakai adalah turunan [Mona Sans](https://github.com/github/mona-san
 
 ## Pemeliharaan hasil
 
-Jika checkpoint atau data uji berubah, perbarui [hasil eksperimen](results/) dan jalankan build ulang. Matriks, peta tebakan, dan jawaban pembanding pada sampel dihitung dari kedua CSV prediksi saat build, jadi tidak ada angka yang perlu disalin manual ke kode web. Daftar sampel diatur di `SAMPLES` pada [export_browser.py](tools/export_browser.py).
+Jika checkpoint atau data uji berubah, perbarui [hasil eksperimen](results/) dan jalankan build ulang. Jalankan juga `tools/error_images.py` supaya citra di analisis kesalahan ikut berganti. Matriks, peta tebakan, dan jawaban pembanding pada sampel dihitung dari kedua CSV prediksi saat build, jadi tidak ada angka yang perlu disalin manual ke kode web. Daftar sampel diatur di `SAMPLES` pada [export_browser.py](tools/export_browser.py).

@@ -153,9 +153,9 @@ export function useClassification() {
   );
 
   const selectSample = useCallback(
-    async (sample: SampleItem, shouldScroll = false) => {
+    async (sample: SampleItem, shouldScroll = false, analyzeNow = false) => {
       const { id, signal } = begin();
-      const pending = { analyze: false };
+      const pending = { analyze: analyzeNow };
       pendingRef.current = pending;
       if (shouldScroll) scrollToTarget("#alat-uji", -16);
       try {

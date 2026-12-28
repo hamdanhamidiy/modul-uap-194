@@ -46,6 +46,7 @@ for id, filename, label, group in SAMPLES:
     with Image.open(src) as image: w,h=image.size
     samples.append(dict(id=id, filename=filename,label=label,class_name=filename.split('_')[0],split='test',group=group,reference={name:reference[name][filename] for name in inference.MODEL_NAMES},accessible_name=f'Contoh EuroSAT: {label}',url=f'/eurosat/{filename}',width=w,height=h,size_bytes=src.stat().st_size,mime_type='image/jpeg'))
 # Prediksi untuk seluruh citra uji dalam bentuk ringkas: satu digit kelas per citra, urutan sama untuk kedua model.
+# Keyakinan dibulatkan ke bawah, supaya jumlah citra di bawah ambang persen bulat sama dengan yang dihitung dari CSV.
 first = test_rows[inference.MODEL_NAMES[0]]
 assert all([r['path'] for r in first]==[r['path'] for r in data] for data in test_rows.values())
 digits = lambda data,key: ''.join(str(classes.index(r[key])) for r in data)
@@ -53,7 +54,7 @@ digits = lambda data,key: ''.join(str(classes.index(r[key])) for r in data)
     classes=classes,
     ids=[int(r['path'].rsplit('_',1)[-1].split('.')[0]) for r in first],
     actual=digits(first,'actual_class'),
-    models={name: dict(predicted=digits(data,'prediction'),confidence=[round(float(r['confidence'])*1000) for r in data]) for name,data in test_rows.items()},
+    models={name: dict(predicted=digits(data,'prediction'),confidence=[int(float(r['confidence'])*1000) for r in data]) for name,data in test_rows.items()},
 ),separators=(',',':')),encoding='utf-8')
 write('samples.json',samples)
 models=[]; per_class={}; history={}; charts=[]

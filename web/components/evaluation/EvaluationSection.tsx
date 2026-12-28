@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import type { MetricsResponse, ModelMetricRow, PredictionsFile } from "@/lib/types";
+import type { MetricsResponse, ModelMetricRow, PredictionsFile, SampleItem } from "@/lib/types";
 import { formatInteger, formatMetricPercent } from "@/lib/eurosat";
 import { useTween } from "@/hooks/useTween";
 import { Segmented } from "@/components/shared/Segmented";
 import { ClassScores } from "./ClassScores";
 import { ConfusionMatrix } from "./ConfusionMatrix";
+import { ErrorAnalysis } from "./ErrorAnalysis";
 import { PredictionMap } from "./PredictionMap";
 import { Protocol } from "./Protocol";
 import { TrainingCurves } from "./TrainingCurves";
@@ -34,9 +35,10 @@ interface EvaluationSectionProps {
   metrics: MetricsResponse | null;
   predictions: PredictionsFile | null;
   error: string | null;
+  onTry: (sample: SampleItem) => void;
 }
 
-export function EvaluationSection({ metrics, predictions, error }: EvaluationSectionProps) {
+export function EvaluationSection({ metrics, predictions, error, onTry }: EvaluationSectionProps) {
   const [metric, setMetric] = useState<MetricKey>("test_accuracy");
   const [tab, setTab] = useState<TabKey>("matriks");
   const rn = metrics?.models.find((m) => m.model === "ResNet18");
@@ -99,6 +101,12 @@ export function EvaluationSection({ metrics, predictions, error }: EvaluationSec
             <p className="text-slate">{error ?? "Memuat tebakan setiap citra uji…"}</p>
           )}
         </div>
+
+        {predictions ? (
+          <div className="mt-20 md:mt-28">
+            <ErrorAnalysis data={predictions} onTry={onTry} />
+          </div>
+        ) : null}
 
         <div className="mt-20 md:mt-28">
           <Segmented label="Rincian evaluasi" options={TABS} value={tab} onChange={setTab} tabs="rincian" />

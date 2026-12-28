@@ -204,7 +204,7 @@
     display: none;
   }
 
-  .box[data-away="true"]:not(:focus-within) {
+  .box[data-away="true"]:not(:has(:focus-visible)) {
     opacity: 0;
     transform: translateX(72px);
     pointer-events: none;

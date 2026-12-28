@@ -7,6 +7,7 @@ import { clamp01, scrollToTarget } from "@/lib/animation";
 import styles from "./altimeter.module.css";
 
 const HOLD_MS = 550;
+const IDLE_MS = 1600;
 
 interface Stop {
   element: HTMLElement;
@@ -25,6 +26,7 @@ const topOf = (stop: Stop) => stop.element.getBoundingClientRect().top;
 export function Altimeter() {
   const rootRef = useRef<HTMLDivElement>(null);
   const readoutRef = useRef<HTMLSpanElement>(null);
+  const steppingRef = useRef(false);
   const holdRef = useRef({ timer: 0, fired: false });
   const [stops, setStops] = useState<{ up: string | null; down: string | null }>({ up: null, down: "Permukaan" });
   const [away, setAway] = useState(false);
@@ -33,6 +35,7 @@ export function Altimeter() {
     const root = rootRef.current;
     if (!root) return;
     let raf = 0;
+    let idle = 0;
     let previous = window.scrollY;
 
     const update = () => {
@@ -57,8 +60,14 @@ export function Altimeter() {
       setStops((now) => (now.up === up && now.down === down ? now : { up, down }));
 
       if (Math.abs(y - previous) > 6) {
-        // Hanya berlaku di layar sempit, lihat CSS: menepi saat membaca, kembali saat menggulir naik.
-        setAway(y > previous && y > range && y < end - 8);
+        // Hanya berlaku di layar sempit, lihat CSS: menepi saat membaca, kembali saat menggulir naik atau tombolnya dipakai.
+        const reading = y > range && y < end - 8;
+        setAway(y > previous && reading && !steppingRef.current);
+        window.clearTimeout(idle);
+        idle = window.setTimeout(() => {
+          steppingRef.current = false;
+          setAway(reading);
+        }, IDLE_MS);
         previous = y;
       }
     };
@@ -71,12 +80,14 @@ export function Altimeter() {
     resizer.observe(document.body);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(idle);
       window.removeEventListener("scroll", wake);
       resizer.disconnect();
     };
   }, []);
 
   const step = (direction: 1 | -1) => {
+    steppingRef.current = true;
     if (holdRef.current.fired) {
       holdRef.current.fired = false;
       return;
